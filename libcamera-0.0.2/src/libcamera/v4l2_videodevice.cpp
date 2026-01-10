@@ -447,7 +447,14 @@ const std::string V4L2DeviceFormat::toString() const
  */
 std::ostream &operator<<(std::ostream &out, const V4L2DeviceFormat &f)
 {
-	out << f.size << "-" << f.fourcc;
+	out << f.size << "-" << f.fourcc << "-planes[" << f.planesCount << "]";
+	if (f.planesCount > 0) {
+		out << "{";
+		for (unsigned int i = 0; i < f.planesCount; i++) {
+			out << f.planes[i].size << "/" << f.planes[i].bpl << ",";
+		}
+		out << "}";
+	}
 	return out;
 }
 

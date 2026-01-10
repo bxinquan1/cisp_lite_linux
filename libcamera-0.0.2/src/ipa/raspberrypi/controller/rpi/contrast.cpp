@@ -71,9 +71,10 @@ static void fillInStatus(ContrastStatus &status, double brightness,
 	status.brightness = brightness;
 	status.contrast = contrast;
 	for (unsigned int i = 0; i < ContrastNumPoints - 1; i++) {
-		int x = i < 16 ? i * 1024
-			       : (i < 24 ? (i - 16) * 2048 + 16384
-					 : (i - 24) * 4096 + 32768);
+		// int x = i < 16 ? i * 1024
+		// 	       : (i < 24 ? (i - 16) * 2048 + 16384
+		// 			 : (i - 24) * 4096 + 32768);
+		int x = 65536 / (ContrastNumPoints - 1) * i;
 		status.points[i].x = x;
 		status.points[i].y = std::min(65535.0, gammaCurve.eval(x));
 	}
@@ -106,7 +107,7 @@ Pwl computeStretchCurve(Histogram const &histogram,
 	 * bit.
 	 */
 	double histLo = histogram.quantile(config.loHistogram) *
-			(65536 / NUM_HISTOGRAM_BINS);
+			(65536 / CISP_LITE_AE_HIST_BIN_NUM);
 	double levelLo = config.loLevel * 65536;
 	LOG(RPiContrast, Debug)
 		<< "Move histogram point " << histLo << " to " << levelLo;
@@ -119,7 +120,7 @@ Pwl computeStretchCurve(Histogram const &histogram,
 	 * Keep the mid-point (median) in the same place, though, to limit the
 	 * apparent amount of global brightness shift.
 	 */
-	double mid = histogram.quantile(0.5) * (65536 / NUM_HISTOGRAM_BINS);
+	double mid = histogram.quantile(0.5) * (65536 / CISP_LITE_AE_HIST_BIN_NUM);
 	enhance.append(mid, mid);
 
 	/*
@@ -127,7 +128,7 @@ Pwl computeStretchCurve(Histogram const &histogram,
 	 * there up.
 	 */
 	double histHi = histogram.quantile(config.hiHistogram) *
-			(65536 / NUM_HISTOGRAM_BINS);
+			(65536 / CISP_LITE_AE_HIST_BIN_NUM);
 	double levelHi = config.hiLevel * 65536;
 	LOG(RPiContrast, Debug)
 		<< "Move histogram point " << histHi << " to " << levelHi;
@@ -158,7 +159,11 @@ Pwl applyManualContrast(Pwl const &gammaCurve, double brightness,
 void Contrast::process(StatisticsPtr &stats,
 		       [[maybe_unused]] Metadata *imageMetadata)
 {
-	Histogram histogram(stats->hist[0].g_hist, NUM_HISTOGRAM_BINS);
+	uint64_t hist_g[CISP_LITE_AE_HIST_BIN_NUM] = {0};
+	for (int i = 0; i < CISP_LITE_AE_HIST_BIN_NUM; i++) {
+		hist_g[i] = stats->ae.hist[CISP_LITE_AE_HIST_BIN_NUM * 1 + i] + stats->ae.hist[CISP_LITE_AE_HIST_BIN_NUM * 2 + i];
+	}
+	Histogram histogram(hist_g, CISP_LITE_AE_HIST_BIN_NUM);
 	/*
 	 * We look at the histogram and adjust the gamma curve in the following
 	 * ways: 1. Adjust the gamma curve so as to pull the start of the

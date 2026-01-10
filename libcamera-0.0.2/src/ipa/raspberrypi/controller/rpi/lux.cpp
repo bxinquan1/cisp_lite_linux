@@ -6,11 +6,10 @@
  */
 #include <math.h>
 
-#include <linux/bcm2835-isp.h>
-
 #include <libcamera/base/log.h>
 
 #include "../device_status.h"
+#include "../agc_status.h"
 
 #include "lux.h"
 
@@ -80,30 +79,36 @@ void Lux::prepare(Metadata *imageMetadata)
 void Lux::process(StatisticsPtr &stats, Metadata *imageMetadata)
 {
 	DeviceStatus deviceStatus;
+	AgcStatus agcStatus;
+	if (imageMetadata->get("agc.status", agcStatus) != 0) {
+		LOG(RPiLux, Warning) << ": no agc status in metadata";
+		agcStatus.digitalGain = 1.0;
+	}
 	if (imageMetadata->get("device.status", deviceStatus) == 0) {
-		double currentGain = deviceStatus.analogueGain;
+		double currentGain = deviceStatus.analogueGain * agcStatus.digitalGain;
 		double currentAperture = deviceStatus.aperture.value_or(currentAperture_);
-		uint64_t sum = 0;
-		uint32_t num = 0;
-		uint32_t *bin = stats->hist[0].g_hist;
-		const int numBins = sizeof(stats->hist[0].g_hist) /
-				    sizeof(stats->hist[0].g_hist[0]);
-		for (int i = 0; i < numBins; i++)
-			sum += bin[i] * (uint64_t)i, num += bin[i];
 		/* add .5 to reflect the mid-points of bins */
+		uint64_t sum = 0;
+		uint64_t num = 0;
+		__u64 *g_bin0 = &stats->ae.hist[CISP_LITE_AE_HIST_BIN_NUM * 1];
+		__u64 *g_bin1 = &stats->ae.hist[CISP_LITE_AE_HIST_BIN_NUM * 2];
+		for (int i = 0; i < CISP_LITE_AE_HIST_BIN_NUM; i++) {
+			sum += (g_bin0[i] + g_bin1[i]) * (uint64_t)i;
+			num += (g_bin0[i] + g_bin1[i]);
+		}
 		double currentY = sum / (double)num + .5;
 		double gainRatio = referenceGain_ / currentGain;
 		double shutterSpeedRatio =
 			referenceShutterSpeed_ / deviceStatus.shutterSpeed;
 		double apertureRatio = referenceAperture_ / currentAperture;
-		double yRatio = currentY * (65536 / numBins) / referenceY_;
+		double yRatio = currentY * (65536 / CISP_LITE_AE_HIST_BIN_NUM) / referenceY_;
 		double estimatedLux = shutterSpeedRatio * gainRatio *
 				      apertureRatio * apertureRatio *
 				      yRatio * referenceLux_;
 		LuxStatus status;
 		status.lux = estimatedLux;
 		status.aperture = currentAperture;
-		LOG(RPiLux, Debug) << ": estimated lux " << estimatedLux;
+		LOG(RPiLux, Debug) << ": estimated lux " << estimatedLux << ",  currentY " << currentY;
 		{
 			std::unique_lock<std::mutex> lock(mutex_);
 			status_ = status;
