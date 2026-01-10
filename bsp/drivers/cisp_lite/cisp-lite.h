@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: ((GPL-2.0+ WITH Linux-syscall-note) OR BSD-3-Clause) */
 /*
- * xil-cisp-lite.h
+ * cisp-lite.h
  *
  * CISP Lite driver - user space header file.
  *
