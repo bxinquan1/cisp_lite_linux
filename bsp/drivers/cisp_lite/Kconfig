@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+if VIDEO_V4L2
+
+config VIDEO_AR1335
+	tristate "Aptina AR1335 sensor support"
+	depends on I2C && VIDEO_V4L2
+	select MEDIA_CONTROLLER
+	select VIDEO_V4L2_SUBDEV_API
+	select V4L2_FWNODE
+	default m
+	help
+	  This is a Video4Linux2 sensor driver for the Aptina
+	  AR1335 camera.
+
+endif # VIDEO_V4L2
+
+if VIDEO_XILINX
+
+config VIDEO_MIPI_RX_TO_VIDEO
+	tristate "MIPI Rx to Video IP Driver"
+	default m
+	help
+	  Driver for MIPI Rx to Video IP. This is a V4L sub-device
+
+config VIDEO_CISP_LITE
+	tristate "CISP LIte IP Driver"
+	default m
+	help
+	  Driver for CISP Lite IP. This is a V4L sub-device
+
+endif #VIDEO_XILINX
+
