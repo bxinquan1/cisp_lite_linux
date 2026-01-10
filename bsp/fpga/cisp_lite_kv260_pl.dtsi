@@ -13,7 +13,7 @@
 		overlay0: __overlay__ {
 			#address-cells = <2>;
 			#size-cells = <2>;
-			firmware-name = "cisp_lite_kv260.bit.bin";
+			firmware-name = "cisp_lite_kv260_wrapper.bit.bin";
 			resets = <&zynqmp_reset 116>;
 		};
 	};
