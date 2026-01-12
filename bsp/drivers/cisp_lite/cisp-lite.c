@@ -492,7 +492,7 @@ static int isp_start (struct isp_state *isp)
 {
     u32 data = isp_read32(isp, XCISP_LITE_CTRL_ADDR_AP_CTRL) & 0x80;
     isp_write32(isp, XCISP_LITE_CTRL_ADDR_AP_CTRL, data | 0x01);
-	dev_info(isp->dev, "trigger isp");
+    dev_info(isp->dev, "trigger isp");
     return 0;
 }
 
@@ -604,6 +604,7 @@ static int isp_get_top (struct isp_state *isp, struct cisp_lite_top *top)
 static int isp_set_top (struct isp_state *isp, const struct cisp_lite_top *top)
 {
     isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, *(u32*)top);
+    dev_info(isp->dev, "TOP enable %08x", *(u32*)top);
     return 0;
 }
 
@@ -703,7 +704,19 @@ static int isp_set_bnr (struct isp_state *isp, const struct cisp_lite_bnr *bnr)
     for (i = 0; i < ARRAY_SIZE(bnr->color_curve_y); i++) {
         isp_write8(isp, XCISP_LITE_CTRL_ADDR_BNR_COLOR_CURVE_Y_BASE + i, bnr->color_curve_y[i]);
     }
-    dev_info(isp->dev, "BNR %s", bnr->enabled ? "enable" : "disable");
+    dev_info(isp->dev, "BNR %s space_kernel_1 [%u,%u,%u,%u,%u,%u,%u,%u,%u] space_kernel_2 [%u,%u,%u,%u] color_curve_x [%u,%u,%u,%u,%u,%u,%u,%u,%u] color_curve_y [%u,%u,%u,%u,%u,%u,%u,%u,%u]",
+            bnr->enabled ? "enable" : "disable",
+            bnr->space_kernel_1[0], bnr->space_kernel_1[1], bnr->space_kernel_1[2],
+            bnr->space_kernel_1[3], bnr->space_kernel_1[4], bnr->space_kernel_1[5],
+            bnr->space_kernel_1[6], bnr->space_kernel_1[7], bnr->space_kernel_1[8],
+            bnr->space_kernel_2[0], bnr->space_kernel_2[1],
+            bnr->space_kernel_2[2], bnr->space_kernel_2[3],
+            bnr->color_curve_x[0], bnr->color_curve_x[1], bnr->color_curve_x[2],
+            bnr->color_curve_x[3], bnr->color_curve_x[4], bnr->color_curve_x[5],
+            bnr->color_curve_x[6], bnr->color_curve_x[7], bnr->color_curve_x[8],
+            bnr->color_curve_y[0], bnr->color_curve_y[1], bnr->color_curve_y[2],
+            bnr->color_curve_y[3], bnr->color_curve_y[4], bnr->color_curve_y[5],
+            bnr->color_curve_y[6], bnr->color_curve_y[7], bnr->color_curve_y[8]);
     return 0;
 }
 
@@ -833,6 +846,13 @@ static int isp_set_gamma(struct isp_state *isp, const struct cisp_lite_gamma *ga
         isp_write8(isp, XCISP_LITE_CTRL_ADDR_GAMMA_LUT_TABLE_BASE + i, gamma->lut_table[i]);
     }
     dev_info(isp->dev, "Gamma %s", gamma->enabled ? "enable" : "disable");
+    for (i = 0; i < ARRAY_SIZE(gamma->lut_table) / 16; i ++) {
+        dev_info(isp->dev, "Gamma %u [%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u]", i * 16,
+                gamma->lut_table[i*16 + 0], gamma->lut_table[i*16 + 1], gamma->lut_table[i*16 + 2], gamma->lut_table[i*16 + 3], 
+                gamma->lut_table[i*16 + 4], gamma->lut_table[i*16 + 5], gamma->lut_table[i*16 + 6], gamma->lut_table[i*16 + 7], 
+                gamma->lut_table[i*16 + 8], gamma->lut_table[i*16 + 9], gamma->lut_table[i*16 + 10], gamma->lut_table[i*16 + 11], 
+                gamma->lut_table[i*16 + 12], gamma->lut_table[i*16 + 13], gamma->lut_table[i*16 + 14], gamma->lut_table[i*16 + 15]);
+    }
     return 0;
 }
 
@@ -890,7 +910,24 @@ static int isp_set_yuvnr(struct isp_state *isp, const struct cisp_lite_yuvnr *yu
         isp_write8(isp, XCISP_LITE_CTRL_ADDR_YNR_COLOR_CURVE_Y_BASE + i, yuvnr->color_curve_y[i]);
     }
     isp_write8(isp, XCISP_LITE_CTRL_ADDR_YNR_CNR_LEVEL_DATA, yuvnr->cnr_nr_level);
-    dev_info(isp->dev, "YUVNR %s", yuvnr->enabled ? "enable" : "disable");
+    dev_info(isp->dev, "YUVNR %s color_curve_x [%u,%u,%u,%u,%u,%u,%u,%u,%u] color_curve_y [%u,%u,%u,%u,%u,%u,%u,%u,%u]",
+            yuvnr->enabled ? "enable" : "disable",
+            yuvnr->color_curve_x[0], yuvnr->color_curve_x[1], yuvnr->color_curve_x[2],
+            yuvnr->color_curve_x[3], yuvnr->color_curve_x[4], yuvnr->color_curve_x[5],
+            yuvnr->color_curve_x[6], yuvnr->color_curve_x[7], yuvnr->color_curve_x[8],
+            yuvnr->color_curve_y[0], yuvnr->color_curve_y[1], yuvnr->color_curve_y[2],
+            yuvnr->color_curve_y[3], yuvnr->color_curve_y[4], yuvnr->color_curve_y[5],
+            yuvnr->color_curve_y[6], yuvnr->color_curve_y[7], yuvnr->color_curve_y[8]);
+    for (i = 0; i < 7; i ++) {
+        dev_info(isp->dev, "YUVNR space_kernel %u [%u,%u,%u,%u,%u,%u,%u]", i * 7,
+                    yuvnr->space_kernel[i*7 + 0],
+                    yuvnr->space_kernel[i*7 + 1],
+                    yuvnr->space_kernel[i*7 + 2],
+                    yuvnr->space_kernel[i*7 + 3],
+                    yuvnr->space_kernel[i*7 + 4],
+                    yuvnr->space_kernel[i*7 + 5],
+                    yuvnr->space_kernel[i*7 + 6]);
+    }
     return 0;
 }
 

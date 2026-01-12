@@ -1313,55 +1313,38 @@ void IPARPi::applyGEQ([[maybe_unused]] const struct GeqStatus *geqStatus, [[mayb
 {
 }
 
-//spaceKernel = x_bf_makeSpaceKern(7, 10, 31); print(spaceKernel)
-static const unsigned char spaceWeightTbl_10[7*7] = {
-		28, 29, 29, 30, 29, 29, 28,
-		29, 30, 30, 30, 30, 30, 29,
-		29, 30, 31, 31, 31, 30, 29,
-		30, 30, 31, 31, 31, 30, 30,
-		29, 30, 31, 31, 31, 30, 29,
-		29, 30, 30, 30, 30, 30, 29,
-		28, 29, 29, 30, 29, 29, 28
-	};
-//colorCurve = x_bf_makeColorCurve(9, 34, 10, 31); print(colorCurve)
-static const unsigned char colorCurveTbl_10[9][2] = {
-		{ 3, 30},
-		{ 6, 26},
-		{10, 19},
-		{13, 13},
-		{17,  7},
-		{20,  4},
-		{23,  2},
-		{27,  1},
-		{30,  0}
-	};
 void IPARPi::applyDenoise([[maybe_unused]] const struct DenoiseStatus *denoiseStatus, [[maybe_unused]] ControlList &ctrls)
 {
 	using RPiController::DenoiseMode;
+	DenoiseMode mode = static_cast<DenoiseMode>(denoiseStatus->mode);
 
-	// xil_isp_lite_bnr bnr;
-	// DenoiseMode mode = static_cast<DenoiseMode>(denoiseStatus->mode);
+	struct cisp_lite_bnr bnr = {
+	    .enabled = 0,
+	    .space_kernel_1 = {25,27,25,27,31,27,25,27,25},
+	    .space_kernel_2 = {29,29,29,29},
+	    .color_curve_x = {10,20,40,80,100,150,200,300,400},
+	    .color_curve_y = {25,15,7,3,1,0,0,0,0}
+	};
 
-	// bnr.enabled = mode != DenoiseMode::Off;
-	// bnr.nr_level = denoiseStatus->strength * 4;
+	bnr.enabled = mode != DenoiseMode::Off;
 
-	// ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&bnr),
-	// 				    sizeof(bnr) });
-	// ctrls.set(V4L2_CID_USER_XIL_ISP_LITE_BNR, c);
+	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&bnr),
+					    sizeof(bnr) });
+	ctrls.set(V4L2_CID_USER_CISP_LITE_BNR, c);
 
-	// xil_isp_lite_2dnr nr2d;
-	// nr2d.enabled = mode != DenoiseMode::Off;
-	// for (unsigned i = 0; i < sizeof(nr2d.space_weight)/sizeof(nr2d.space_weight[0]); i++) {
-	// 	nr2d.space_weight[i] = spaceWeightTbl_10[i];
-	// }
-	// for (unsigned i = 0; i < sizeof(nr2d.color_curve)/sizeof(nr2d.color_curve[0]); i++) {
-	// 	nr2d.color_curve[i][0] = colorCurveTbl_10[i][0];
-	// 	nr2d.color_curve[i][1] = colorCurveTbl_10[i][1];
-	// }
+	struct cisp_lite_yuvnr yuvnr = {
+	    .enabled = 0,
+	    .space_kernel = {28,29,29,30,29,29,28,29,30,30,30,30,30,29,29,30,31,31,31,30,29,30,30,31,31,31,30,30,29,30,31,31,31,30,29,29,30,30,30,30,30,29,28,29,29,30,29,29,28},
+	    .color_curve_x = {6,12,18,24,30,36,42,48,54},
+	    .color_curve_y = {25,20,16,12,8,5,3,1,1},
+	    .cnr_nr_level = 4
+	};
+	yuvnr.enabled = mode != DenoiseMode::Off;
+	yuvnr.cnr_nr_level = denoiseStatus->strength * 4;
 
-	// ControlValue c2(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&nr2d),
-	// 				    sizeof(nr2d) });
-	// ctrls.set(V4L2_CID_USER_XIL_ISP_LITE_2DNR, c2);
+	ControlValue c2(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&yuvnr),
+					    sizeof(yuvnr) });
+	ctrls.set(V4L2_CID_USER_CISP_LITE_YUVNR, c2);
 }
 
 void IPARPi::applySharpen([[maybe_unused]] const struct SharpenStatus *sharpenStatus, [[maybe_unused]] ControlList &ctrls)
