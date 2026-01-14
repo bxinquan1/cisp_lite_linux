@@ -6,6 +6,6 @@ all:
 	bootgen -w -image Full_Bitstream.bif -arch zynqmp -process_bitstream bin
 
 clean:
-	rm -rdf *.dtbo *.dtb *.bit.bin
+	rm -rdf *.dtbo *.dtb *.bit.bin *.bif
 
 

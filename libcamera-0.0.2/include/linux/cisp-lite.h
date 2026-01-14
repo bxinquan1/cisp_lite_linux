@@ -24,23 +24,24 @@
 #define V4L2_CID_USER_CISP_LITE_BLC             (V4L2_CID_USER_CISP_LITE_BASE + 0x0004)
 #define V4L2_CID_USER_CISP_LITE_BNR             (V4L2_CID_USER_CISP_LITE_BASE + 0x0005)
 #define V4L2_CID_USER_CISP_LITE_DGAIN           (V4L2_CID_USER_CISP_LITE_BASE + 0x0006)
-#define V4L2_CID_USER_CISP_LITE_DEMOSAIC        (V4L2_CID_USER_CISP_LITE_BASE + 0x0007)
-#define V4L2_CID_USER_CISP_LITE_WB              (V4L2_CID_USER_CISP_LITE_BASE + 0x0008)
-#define V4L2_CID_USER_CISP_LITE_CCM             (V4L2_CID_USER_CISP_LITE_BASE + 0x0009)
-#define V4L2_CID_USER_CISP_LITE_GAMMA           (V4L2_CID_USER_CISP_LITE_BASE + 0x000a)
-#define V4L2_CID_USER_CISP_LITE_CSC             (V4L2_CID_USER_CISP_LITE_BASE + 0x000b)
-#define V4L2_CID_USER_CISP_LITE_YUVNR           (V4L2_CID_USER_CISP_LITE_BASE + 0x000c)
-#define V4L2_CID_USER_CISP_LITE_EE              (V4L2_CID_USER_CISP_LITE_BASE + 0x000d)
-#define V4L2_CID_USER_CISP_LITE_STAT_AE_CFG     (V4L2_CID_USER_CISP_LITE_BASE + 0x000e)
-#define V4L2_CID_USER_CISP_LITE_STAT_AWB_CFG    (V4L2_CID_USER_CISP_LITE_BASE + 0x000f)
+#define V4L2_CID_USER_CISP_LITE_LSC             (V4L2_CID_USER_CISP_LITE_BASE + 0x0007)
+#define V4L2_CID_USER_CISP_LITE_DEMOSAIC        (V4L2_CID_USER_CISP_LITE_BASE + 0x0008)
+#define V4L2_CID_USER_CISP_LITE_WB              (V4L2_CID_USER_CISP_LITE_BASE + 0x0009)
+#define V4L2_CID_USER_CISP_LITE_CCM             (V4L2_CID_USER_CISP_LITE_BASE + 0x000a)
+#define V4L2_CID_USER_CISP_LITE_GAMMA           (V4L2_CID_USER_CISP_LITE_BASE + 0x000b)
+#define V4L2_CID_USER_CISP_LITE_CSC             (V4L2_CID_USER_CISP_LITE_BASE + 0x000c)
+#define V4L2_CID_USER_CISP_LITE_YUVNR           (V4L2_CID_USER_CISP_LITE_BASE + 0x000d)
+#define V4L2_CID_USER_CISP_LITE_EE              (V4L2_CID_USER_CISP_LITE_BASE + 0x000e)
+#define V4L2_CID_USER_CISP_LITE_STAT_AE_CFG     (V4L2_CID_USER_CISP_LITE_BASE + 0x000f)
+#define V4L2_CID_USER_CISP_LITE_STAT_AWB_CFG    (V4L2_CID_USER_CISP_LITE_BASE + 0x0010)
 
 /*
  * CISP-LITE IP Modules
- *    |------------- RAW --------------|  |------------ RGB -----------| |------ YUV ------|  |---------------- CHN ----------------| 
-    -> DPC -> BLC -> BNR -> DGAIN -> DEMOSAIC -> WB -> CCM -> GAMMA -> CSC -> YNR/CNR -> EE -> YUV2RGB -> CROP -> DSCALE -> 444TO422 ->
-                                  |           |                                             |
-                                  v           v                                             |
-                                STAT_AE   STAT_AWB                                          -> YUV2RGB -> CROP -> DSCALE -> 444TO422 ->
+ *    |----------------- RAW -----------------|  |------------ RGB -----------| |------ YUV ------|  |---------------- CHN ----------------| 
+    -> DPC -> BLC -> BNR -> DGAIN -> LSC -> DEMOSAIC -> WB -> CCM -> GAMMA -> CSC -> YNR/CNR -> EE -> YUV2RGB -> CROP -> DSCALE -> 444TO422 ->
+                                         |           |                                             |
+                                         v           v                                             |
+                                       STAT_AE   STAT_AWB                                          -> YUV2RGB -> CROP -> DSCALE -> 444TO422 ->
  * */
 
 
@@ -59,6 +60,7 @@ struct cisp_lite_top {
     __u32 blc_en        :1;
     __u32 bnr_en        :1;
     __u32 dgain_en      :1;
+    __u32 lsc_en        :1;
     __u32 demosaic_en   :1;
     __u32 wb_en         :1;
     __u32 ccm_en        :1;
@@ -96,6 +98,19 @@ struct cisp_lite_bnr {
 struct cisp_lite_dgain {
     __u32 enabled;
     __u16 gain;  //U4.8
+};
+
+// LSC - Lens Shading Correction
+// Mesh grid 16 x 12
+struct cisp_lite_lsc {
+    __u32 enabled;
+    __u16 grid_width;
+    __u16 grid_height;
+    __u16 grid_width_mul;     /*diffX / grid_width = (diffX * grid_width_mul) >> (grid_width_rshift + 1)*/
+    __u8  grid_width_rshift;
+    __u16 grid_height_mul;    /*diffY / grid_height = (diffY * grid_height_mul) >> (grid_height_rshift + 1)*/
+    __u8  grid_height_rshift;
+    __u16 grid_gain_table[16 * 12 * 4]; //U4.8 16x12 gain table for R,Gr,Gb,B
 };
 
 // Demosaic - Bayer to RGB

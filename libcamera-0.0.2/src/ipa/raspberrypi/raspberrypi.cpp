@@ -630,6 +630,7 @@ bool IPARPi::validateIspControls()
 		V4L2_CID_USER_CISP_LITE_BLC,
 		V4L2_CID_USER_CISP_LITE_BNR,
 		V4L2_CID_USER_CISP_LITE_DGAIN,
+		V4L2_CID_USER_CISP_LITE_LSC,
 		V4L2_CID_USER_CISP_LITE_DEMOSAIC,
 		V4L2_CID_USER_CISP_LITE_WB,
 		V4L2_CID_USER_CISP_LITE_CCM,
@@ -1378,8 +1379,131 @@ void IPARPi::applyDPC(const struct DpcStatus *dpcStatus, ControlList &ctrls)
 	ctrls.set(V4L2_CID_USER_CISP_LITE_DPC, c);
 }
 
+static float get_best_mul_rshift(float radio, int max_rshift, int &mul, int &rshift)
+{
+    int best_rshift = 1;
+    int best_mul = radio * (1 << best_rshift) + 0.5;
+    float min_diff = fabs(float(best_mul) / (1 << best_rshift) - radio);
+    for (int i = 2; i <= max_rshift; i++) {
+        int tmp_rshift = i;
+        int tmp_mul = radio * (1 << tmp_rshift) + 0.5;
+        float diff = fabs(float(tmp_mul) / (1 << tmp_rshift) - radio);
+        if (diff < min_diff) {
+            min_diff = diff;
+            best_rshift = tmp_rshift;
+            best_mul = tmp_mul;
+        }
+    }
+    mul = best_mul;
+    rshift = best_rshift;
+    return min_diff;
+}
+
 void IPARPi::applyLS([[maybe_unused]] const struct AlscStatus *lsStatus, [[maybe_unused]] ControlList &ctrls)
 {
+#if 1
+#define GRID_M 16
+#define GRID_N 12
+	if (GRID_M != AlscCellsX || GRID_N != AlscCellsY) {
+		LOG(IPARPI, Error) << "LSC AlscCellsX or AlscCellsY not equal to driver";
+		return;
+	}
+
+	uint16_t grid_width = (mode_.width + GRID_M / 2) / GRID_M;
+	uint16_t grid_height = (mode_.height + GRID_N / 2) / GRID_N;
+	int best_mul, best_rshift;
+	float diff;
+	diff = get_best_mul_rshift(1.0 / grid_width, 16, best_mul, best_rshift);
+    LOG(IPARPI, Debug) << "LSC grid_width " << grid_width << " best mul " << best_mul << " rshift " << best_rshift << " diff " << diff << std::endl;
+	uint16_t grid_width_mul = best_mul;
+	uint8_t  grid_width_rshift = best_rshift - 1;
+	diff = get_best_mul_rshift(1.0 / grid_height, 16, best_mul, best_rshift);
+    LOG(IPARPI, Debug) << "LSC grid_height " << grid_height << " best mul " << best_mul << " rshift " << best_rshift << " diff " << diff << std::endl;
+	uint16_t grid_height_mul = best_mul;
+	uint8_t  grid_height_rshift = best_rshift - 1;
+
+	struct cisp_lite_lsc lsc;
+	lsc.enabled = lsStatus ? 1 : 0;
+	lsc.grid_width = grid_width;
+	lsc.grid_height = grid_height;
+	lsc.grid_width_mul = grid_width_mul;
+	lsc.grid_width_rshift = grid_width_rshift;
+	lsc.grid_height_mul = grid_height_mul;
+	lsc.grid_height_rshift = grid_height_rshift;
+
+	uint16_t *gain_r = &lsc.grid_gain_table[0 * GRID_M * GRID_N];
+	uint16_t *gain_gr = &lsc.grid_gain_table[1 * GRID_M * GRID_N];
+	uint16_t *gain_gb = &lsc.grid_gain_table[2 * GRID_M * GRID_N];
+	uint16_t *gain_b = &lsc.grid_gain_table[3 * GRID_M * GRID_N];
+	if (lsStatus) {
+		for (int i = 0; i < GRID_N; i++) {
+			for (int j = 0; j < GRID_M; j++) {
+				gain_r[i * GRID_M + j] = lsStatus->r[i][j] * 256 + 0.5; //U4.8
+				gain_gr[i * GRID_M + j] = lsStatus->g[i][j] * 256 + 0.5; //U4.8
+				gain_gb[i * GRID_M + j] = lsStatus->g[i][j] * 256 + 0.5; //U4.8
+				gain_b[i * GRID_M + j] = lsStatus->b[i][j] * 256 + 0.5; //U4.8
+			}
+		}
+	}
+	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&lsc),
+					    sizeof(lsc) });
+	ctrls.set(V4L2_CID_USER_CISP_LITE_LSC, c);
+
+#else
+	/*
+	 * Program lens shading tables into pipeline.
+	 * Choose smallest cell size that won't exceed 63x48 cells.
+	 */
+	const int cellSizes[] = { 16, 32, 64, 128, 256 };
+	unsigned int numCells = std::size(cellSizes);
+	unsigned int i, w, h, cellSize;
+	for (i = 0; i < numCells; i++) {
+		cellSize = cellSizes[i];
+		w = (mode_.width + cellSize - 1) / cellSize;
+		h = (mode_.height + cellSize - 1) / cellSize;
+		if (w < 64 && h <= 48)
+			break;
+	}
+
+	if (i == numCells) {
+		LOG(IPARPI, Error) << "Cannot find cell size";
+		return;
+	}
+
+	/* We're going to supply corner sampled tables, 16 bit samples. */
+	w++, h++;
+	bcm2835_isp_lens_shading ls = {
+		.enabled = 1,
+		.grid_cell_size = cellSize,
+		.grid_width = w,
+		.grid_stride = w,
+		.grid_height = h,
+		/* .dmabuf will be filled in by pipeline handler. */
+		.dmabuf = 0,
+		.ref_transform = 0,
+		.corner_sampled = 1,
+		.gain_format = GAIN_FORMAT_U4P10
+	};
+
+	if (!lsTable_ || w * h * 4 * sizeof(uint16_t) > MaxLsGridSize) {
+		LOG(IPARPI, Error) << "Do not have a correctly allocate lens shading table!";
+		return;
+	}
+
+	if (lsStatus) {
+		/* Format will be u4.10 */
+		uint16_t *grid = static_cast<uint16_t *>(lsTable_);
+
+		resampleTable(grid, lsStatus->r, w, h);
+		resampleTable(grid + w * h, lsStatus->g, w, h);
+		std::memcpy(grid + 2 * w * h, grid + w * h, w * h * sizeof(uint16_t));
+		resampleTable(grid + 3 * w * h, lsStatus->b, w, h);
+	}
+
+	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&ls),
+					    sizeof(ls) });
+	ctrls.set(V4L2_CID_USER_BCM2835_ISP_LENS_SHADING, c);
+#endif
 }
 
 /*

@@ -310,18 +310,21 @@ double getCt(Metadata *metadata, double defaultCt)
 	return awbStatus.temperatureK;
 }
 
-static void copyStats(bcm2835_isp_stats_region regions[XY], StatisticsPtr &stats,
+//by bxq
+static void copyStats(struct cisp_lite_stat_awb_result regions[XY], StatisticsPtr &stats,
 		      AlscStatus const &status)
 {
-	bcm2835_isp_stats_region *inputRegions = stats->awb_stats;
+	struct cisp_lite_stat_awb_result *inputRegions = &stats->awb;
 	double *rTable = (double *)status.r;
 	double *gTable = (double *)status.g;
 	double *bTable = (double *)status.b;
 	for (int i = 0; i < XY; i++) {
-		regions[i].r_sum = inputRegions[i].r_sum / rTable[i];
-		regions[i].g_sum = inputRegions[i].g_sum / gTable[i];
-		regions[i].b_sum = inputRegions[i].b_sum / bTable[i];
-		regions[i].counted = inputRegions[i].counted;
+		regions[i].sum[0] = inputRegions->sum[0] / rTable[i];
+		regions[i].sum[1] = inputRegions->sum[1] / gTable[i];
+		regions[i].sum[2] = inputRegions->sum[2] / bTable[i];
+		regions[i].cnt[0] = inputRegions->cnt[0];
+		regions[i].cnt[1] = inputRegions->cnt[1];
+		regions[i].cnt[2] = inputRegions->cnt[2];
 		/* (don't care about the uncounted value) */
 	}
 }
@@ -511,20 +514,21 @@ void resampleCalTable(double const calTableIn[XY],
 	}
 }
 
+//by bxq FIXME
 /* Calculate chrominance statistics (R/G and B/G) for each region. */
-static_assert(XY == AWB_REGIONS, "ALSC/AWB statistics region mismatch");
-static void calculateCrCb(bcm2835_isp_stats_region *awbRegion, double cr[XY],
+// static_assert(XY == AWB_REGIONS, "ALSC/AWB statistics region mismatch");
+static void calculateCrCb(struct cisp_lite_stat_awb_result *awbRegion, double cr[XY],
 			  double cb[XY], uint32_t minCount, uint16_t minG)
 {
 	for (int i = 0; i < XY; i++) {
-		bcm2835_isp_stats_region &zone = awbRegion[i];
-		if (zone.counted <= minCount ||
-		    zone.g_sum / zone.counted <= minG) {
+		struct cisp_lite_stat_awb_result &zone = awbRegion[i];
+		if (zone.cnt[1] <= minCount ||
+		    zone.sum[1] / zone.cnt[1] <= minG) {
 			cr[i] = cb[i] = InsufficientData;
 			continue;
 		}
-		cr[i] = zone.r_sum / (double)zone.g_sum;
-		cb[i] = zone.b_sum / (double)zone.g_sum;
+		cr[i] = zone.sum[0] / (double)zone.sum[1];
+		cb[i] = zone.sum[2] / (double)zone.sum[1];
 	}
 }
 
