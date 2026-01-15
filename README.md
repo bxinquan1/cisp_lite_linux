@@ -1,5 +1,5 @@
 
-[u-boot启动linux环境]
+## u-boot启动linux环境
 gpio clear 38
 gpio set 38
 setenv bootargs 'earlycon console=ttyPS1,115200 clk_ignore_unused root=/dev/nfs rw nfsroot=192.168.1.10:/tftpboot/zynqmp/rootfs,nolock,nfsvers=3 ip=192.168.137.123:192.168.1.10:192.168.137.1:255.255.255.0:target:eth0:off cma=1000M '
@@ -8,10 +8,10 @@ tftpboot 0x00200000 zynqmp/Image; tftpboot 0x00100000 zynqmp/system.dtb
 booti 0x00200000 - 0x00100000
 
 
-[linux-读写物理地址]
+## linux-读写物理地址
 devmem 0xFF180180 32
 
-[动态加载dtbo+bitstream]
+## 动态加载dtbo+bitstream
 mkdir -p /configfs
 mount -t configfs configfs /configfs
 echo 0 > /sys/class/fpga_manager/fpga0/flags
@@ -22,7 +22,7 @@ insmod /lib/modules/ar1335.ko
 insmod /lib/modules/mipi-rx-to-video.ko
 insmod /lib/modules/cisp-lite.ko
 
-#enable debug
+## enable debug
 echo 0xf > /sys/class/video4linux/video0/dev_debug
 echo 0xf > /sys/class/video4linux/video1/dev_debug
 echo 0xf > /sys/class/video4linux/video2/dev_debug
@@ -37,7 +37,7 @@ echo 0xf > /sys/class/video4linux/v4l-subdev5/dev_debug
 echo 1 > /sys/module/videobuf2_v4l2/parameters/debug
 
 
-[xilinx-camif-ias1-RAW10]
+## xilinx-camif-ias1-RAW10
 media-ctl --device /dev/media0 --print-topology
 media-ctl --set-v4l2 '"ar1335 3-0036":0[fmt:SGRBG10_1X10/3840x2160 field:none]'
 media-ctl --set-v4l2 '"a0020000.mipi_rx_to_video":0[fmt:SGRBG10_1X10/3840x2160 field:none]'
@@ -50,7 +50,7 @@ v4l2-ctl -d /dev/video0 -c exposure=3000,analogue_gain=0x2020
 v4l2-ctl -d /dev/video0 -C exposure,analogue_gain
 v4l2-ctl -d /dev/video0 --set-fmt-video=width=3840,height=2160,pixelformat=XY10,bytesperline=5120 --stream-mmap=3 --stream-skip=30 --stream-count=60 --stream-poll --stream-to=camera.raw10
 
-[isp-pipe-RAW10-YUYV-1080P]
+## isp-pipe-RAW10-YUYV-1080P
 media-ctl -d /dev/media1 --print-topology
 media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":0[fmt:SGRBG10_1X10/3840x2160 field:none]'
 media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":1[fmt:UYVY8_1X16/1920x1080 field:none]'
