@@ -11,7 +11,7 @@ booti 0x00200000 - 0x00100000
 ## linux-读写物理地址
 devmem 0xFF180180 32
 
-## 动态加载dtbo+bitstream
+## 动态加载dtbo+bitstream+driver
 mkdir -p /configfs
 mount -t configfs configfs /configfs
 echo 0 > /sys/class/fpga_manager/fpga0/flags
@@ -21,6 +21,10 @@ insmod /lib/modules/tca9546a.ko
 insmod /lib/modules/ar1335.ko
 insmod /lib/modules/mipi-rx-to-video.ko
 insmod /lib/modules/cisp-lite.ko
+insmod /lib/modules/dmaproxy.ko
+insmod /lib/modules/allegro.ko
+insmod /lib/modules/al5e.ko
+insmod /lib/modules/al5d.ko
 
 ## enable debug
 echo 0xf > /sys/class/video4linux/video0/dev_debug
@@ -63,3 +67,22 @@ v4l2-ctl -d /dev/video4 --set-fmt-meta CISP --stream-mmap=3 --stream-poll --stre
 v4l2-ctl -d /dev/video1 --set-fmt-video=width=1920,height=1080,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera1.yuyv &
 v4l2-ctl -d /dev/video2 --set-fmt-video=width=1920,height=1080,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera2.yuyv &
 v4l2-ctl -d /dev/video3 --set-fmt-video-out=width=3840,height=2160,pixelformat=XY10,bytesperline=5120 --stream-out-mmap=3 --stream-poll --stream-from=camera.raw10
+
+## libcamera
+export LIBCAMERA_IPA_MODULE_PATH=/usr/lib/libcamera
+export LIBCAMERA_IPA_PROXY_PATH=/usr/libexec/libcamera
+export LIBCAMERA_IPA_CONFIG_PATH=/usr/share/libcamera/ipa
+export LIBCAMERA_LOG_LEVELS=*:WAWRN
+cam -l
+cam -c 1 -s width=1920,height=1080,pixelformat=YUYV,role=video,colorspace=rec709 --capture=10 --file
+
+## libcamera-app
+modetest -D fd4a0000.display -w 40:alpha:0
+libcamera-hello -t 0 
+libcamera-still --mode 3840:2160:10:P --width 1920 --height 1080 -r -o image.jpg
+
+## gstreamer
+
+
+## TODO
+
