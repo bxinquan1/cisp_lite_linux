@@ -8,7 +8,7 @@
 #include <string.h>
 #include <sys/mman.h>
 
-#include <linux/bcm2835-isp.h>
+#include <linux/cisp-lite.h>
 
 #include <libcamera/base/log.h>
 #include <libcamera/base/span.h>
@@ -77,7 +77,7 @@ private:
 	void applyDPC(const struct DpcStatus *dpcStatus, ControlList &ctrls);
 	void applyLS(const struct AlscStatus *lsStatus, ControlList &ctrls);
 	void applyAF(const struct AfStatus *afStatus, ControlList &lensCtrls);
-	void resampleTable(uint16_t dest[], const std::vector<double> &src, int destW, int destH);
+	// void resampleTable(uint16_t dest[], const std::vector<double> &src, int destW, int destH);
 
 	/* VC4 ISP controls. */
 	ControlInfoMap ispCtrls_;
@@ -215,26 +215,45 @@ RPiController::StatisticsPtr IpaVc4::platformProcessStats(Span<uint8_t> mem)
 {
 	using namespace RPiController;
 
-	const bcm2835_isp_stats *stats = reinterpret_cast<bcm2835_isp_stats *>(mem.data());
+	const struct cisp_lite_stat_result *stats = reinterpret_cast<struct cisp_lite_stat_result *>(mem.data());
 	StatisticsPtr statistics = std::make_shared<Statistics>(Statistics::AgcStatsPos::PreWb,
 								Statistics::ColourStatsPos::PostLsc);
 	const Controller::HardwareConfig &hw = controller_.getHardwareConfig();
 	unsigned int i;
 
+	for (i = 0; i < 4; i++) {
+		LOG(IPARPI, Debug) << "STAT_AE  sum[" << i << "]:" << stats->ae.sum[i] << " cnt[" << i << "]:" << stats->ae.cnt[i] \
+			<< " avg[" << i << "]:" << (float)stats->ae.sum[i] / stats->ae.cnt[i];
+	}
+	for (i = 0; i < 3; i++) {
+		LOG(IPARPI, Debug) << "STAT_AWB sum[" << i << "]:" << stats->awb.sum[i] << " cnt[" << i << "]:" << stats->awb.cnt[i] \
+			<< " avg[" << i << "]:" << (float)stats->awb.sum[i] / stats->awb.cnt[i];
+	}
+#if 0
+	for (i = 0; i < CISP_LITE_AE_HIST_BIN_NUM; i++) {
+		LOG(IPARPI, Debug) << "STAT_AE  hist[" << i << "]:" << stats->ae.hist[i] << "," << stats->ae.hist[CISP_LITE_AE_HIST_BIN_NUM*1+i] \
+			<< "," << stats->ae.hist[CISP_LITE_AE_HIST_BIN_NUM*2+i] << "," << stats->ae.hist[CISP_LITE_AE_HIST_BIN_NUM*3+i];
+	}
+#endif
 	/* RGB histograms are not used, so do not populate them. */
-	statistics->yHist = RPiController::Histogram(stats->hist[0].g_hist,
-						     hw.numHistogramBins);
+	uint64_t g_hist[CISP_LITE_AE_HIST_BIN_NUM] = {0};
+	for (i = 0; i < CISP_LITE_AE_HIST_BIN_NUM; i++) {
+		g_hist[i] = stats->ae.hist[CISP_LITE_AE_HIST_BIN_NUM * 1 + i] + stats->ae.hist[CISP_LITE_AE_HIST_BIN_NUM * 2 + i];
+	}
+	statistics->yHist = RPiController::Histogram(g_hist, CISP_LITE_AE_HIST_BIN_NUM);
 
 	/* All region sums are based on a 16-bit normalised pipeline bit-depth. */
 	unsigned int scale = Statistics::NormalisationFactorPow2 - hw.pipelineWidth;
 
 	statistics->awbRegions.init(hw.awbRegions);
-	for (i = 0; i < statistics->awbRegions.numRegions(); i++)
-		statistics->awbRegions.set(i, { { stats->awb_stats[i].r_sum << scale,
-						  stats->awb_stats[i].g_sum << scale,
-						  stats->awb_stats[i].b_sum << scale },
-						stats->awb_stats[i].counted,
-						stats->awb_stats[i].notcounted });
+	for (i = 0; i < statistics->awbRegions.numRegions(); i++) {
+		//XXX 16x12 zone same with one awb_stat
+		statistics->awbRegions.set(i, { { stats->awb.sum[0] << scale,
+						  stats->awb.sum[1] << scale,
+						  stats->awb.sum[2] << scale },
+						(uint32_t)stats->awb.cnt[1],
+						0 /*notused*/ });
+	}
 
 	RPiController::AgcAlgorithm *agc = dynamic_cast<RPiController::AgcAlgorithm *>(
 		controller_.getAlgorithm("agc"));
@@ -251,21 +270,22 @@ RPiController::StatisticsPtr IpaVc4::platformProcessStats(Span<uint8_t> mem)
 		statistics->agcRegions.init(hw.agcRegions, numFloating);
 		const std::vector<double> &weights = agc->getWeights();
 		for (i = 0; i < statistics->agcRegions.numRegions(); i++) {
-			uint64_t rSum = (stats->agc_stats[i].r_sum << scale) * weights[i];
-			uint64_t gSum = (stats->agc_stats[i].g_sum << scale) * weights[i];
-			uint64_t bSum = (stats->agc_stats[i].b_sum << scale) * weights[i];
-			uint32_t counted = stats->agc_stats[i].counted * weights[i];
-			uint32_t notcounted = stats->agc_stats[i].notcounted * weights[i];
+			//XXX 15 zones same with one ae_stat
+			uint64_t rSum = (stats->ae.sum[0] << scale) * weights[i];
+			uint64_t gSum = (((stats->ae.sum[1] + stats->ae.sum[2]) / 2) << scale) * weights[i];
+			uint64_t bSum = (stats->ae.sum[3] << scale) * weights[i];
+			uint32_t counted = stats->ae.cnt[1] * weights[i];
+			uint32_t notcounted = 0 * weights[i]; //not used
 			statistics->agcRegions.set(i, { { rSum, gSum, bSum },
 							counted,
 							notcounted });
 
 			/* Accumulate values for the full image Y sum. */
-			fullImage.rSum += stats->agc_stats[i].r_sum << scale;
-			fullImage.gSum += stats->agc_stats[i].g_sum << scale;
-			fullImage.bSum += stats->agc_stats[i].b_sum << scale;
-			countedSum += stats->agc_stats[i].counted;
-			notCountedSum += stats->agc_stats[i].notcounted;
+			fullImage.rSum += stats->ae.sum[0] << scale;
+			fullImage.gSum += ((stats->ae.sum[1] + stats->ae.sum[2]) / 2) << scale;
+			fullImage.bSum += stats->ae.sum[3] << scale;
+			countedSum += stats->ae.cnt[1];
+			notCountedSum += 0;
 		}
 
 		/* The "floating" region has the Y sum for the entire image. */
@@ -273,18 +293,6 @@ RPiController::StatisticsPtr IpaVc4::platformProcessStats(Span<uint8_t> mem)
 				 fullImage.gSum * lastAwbStatus_.gainG * 0.587 +
 				 fullImage.bSum * lastAwbStatus_.gainB * 0.114;
 		statistics->agcRegions.setFloating(0, { fullImage, countedSum, notCountedSum });
-	}
-
-	statistics->focusRegions.init(hw.focusRegions);
-	for (i = 0; i < statistics->focusRegions.numRegions(); i++)
-		statistics->focusRegions.set(i, { stats->focus_stats[i].contrast_val[1][1] / 1000,
-						  stats->focus_stats[i].contrast_val_num[1][1],
-						  stats->focus_stats[i].contrast_val_num[1][0] });
-
-	if (statsMetadataOutput_) {
-		Span<const uint8_t> statsSpan(reinterpret_cast<const uint8_t *>(stats),
-					      sizeof(bcm2835_isp_stats));
-		libcameraMetadata_.set(controls::rpi::Bcm2835StatsOutput, statsSpan);
 	}
 
 	return statistics;
@@ -328,18 +336,21 @@ void IpaVc4::handleControls(const ControlList &controls)
 bool IpaVc4::validateIspControls()
 {
 	static const uint32_t ctrls[] = {
-		V4L2_CID_RED_BALANCE,
-		V4L2_CID_BLUE_BALANCE,
-		V4L2_CID_DIGITAL_GAIN,
-		V4L2_CID_USER_BCM2835_ISP_CC_MATRIX,
-		V4L2_CID_USER_BCM2835_ISP_GAMMA,
-		V4L2_CID_USER_BCM2835_ISP_BLACK_LEVEL,
-		V4L2_CID_USER_BCM2835_ISP_GEQ,
-		V4L2_CID_USER_BCM2835_ISP_DENOISE,
-		V4L2_CID_USER_BCM2835_ISP_SHARPEN,
-		V4L2_CID_USER_BCM2835_ISP_DPC,
-		V4L2_CID_USER_BCM2835_ISP_LENS_SHADING,
-		V4L2_CID_USER_BCM2835_ISP_CDN,
+		V4L2_CID_USER_CISP_LITE_TOP,
+		V4L2_CID_USER_CISP_LITE_DPC,
+		V4L2_CID_USER_CISP_LITE_BLC,
+		V4L2_CID_USER_CISP_LITE_BNR,
+		V4L2_CID_USER_CISP_LITE_DGAIN,
+		V4L2_CID_USER_CISP_LITE_LSC,
+		V4L2_CID_USER_CISP_LITE_DEMOSAIC,
+		V4L2_CID_USER_CISP_LITE_WB,
+		V4L2_CID_USER_CISP_LITE_CCM,
+		V4L2_CID_USER_CISP_LITE_GAMMA,
+		V4L2_CID_USER_CISP_LITE_CSC,
+		V4L2_CID_USER_CISP_LITE_YUVNR,
+		V4L2_CID_USER_CISP_LITE_EE,
+		// V4L2_CID_USER_CISP_LITE_STAT_AE_CFG,
+		// V4L2_CID_USER_CISP_LITE_STAT_AWB_CFG,
 	};
 
 	for (auto c : ctrls) {
@@ -358,10 +369,14 @@ void IpaVc4::applyAWB(const struct AwbStatus *awbStatus, ControlList &ctrls)
 	LOG(IPARPI, Debug) << "Applying WB R: " << awbStatus->gainR << " B: "
 			   << awbStatus->gainB;
 
-	ctrls.set(V4L2_CID_RED_BALANCE,
-		  static_cast<int32_t>(awbStatus->gainR * 1000));
-	ctrls.set(V4L2_CID_BLUE_BALANCE,
-		  static_cast<int32_t>(awbStatus->gainB * 1000));
+	cisp_lite_wb wb;
+	wb.enabled = 1;
+	wb.gain[0] = awbStatus->gainR * 256 + .5;
+	wb.gain[1] = awbStatus->gainG * 256 + .5;
+	wb.gain[2] = awbStatus->gainB * 256 + .5;
+	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&wb),
+					    sizeof(wb) });
+	ctrls.set(V4L2_CID_USER_CISP_LITE_WB, c);
 }
 
 void IpaVc4::applyDG(double digitalGain,
@@ -380,209 +395,214 @@ void IpaVc4::applyDG(double digitalGain,
 		digitalGain *= extraGain;
 	}
 
-	ctrls.set(V4L2_CID_DIGITAL_GAIN,
-		  static_cast<int32_t>(digitalGain * 1000));
+	cisp_lite_dgain dgain;
+
+	dgain.enabled = 1;
+	dgain.gain = static_cast<uint16_t>(digitalGain * 256 + .5);
+
+	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&dgain),
+					    sizeof(dgain) });
+	ctrls.set(V4L2_CID_USER_CISP_LITE_DGAIN, c);
 }
 
 void IpaVc4::applyCCM(const struct CcmStatus *ccmStatus, ControlList &ctrls)
 {
-	bcm2835_isp_custom_ccm ccm;
+	cisp_lite_ccm ccm;
 
 	for (int i = 0; i < 9; i++) {
-		ccm.ccm.ccm[i / 3][i % 3].den = 1000;
-		ccm.ccm.ccm[i / 3][i % 3].num = 1000 * ccmStatus->matrix[i];
+		ccm.matrix[i] = ccmStatus->matrix[i] * 256 + .5;
+	}
+	for (int i = 0; i < 3; i++) {
+		ccm.offset[i] = 0;
 	}
 
 	ccm.enabled = 1;
-	ccm.ccm.offsets[0] = ccm.ccm.offsets[1] = ccm.ccm.offsets[2] = 0;
 
 	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&ccm),
 					    sizeof(ccm) });
-	ctrls.set(V4L2_CID_USER_BCM2835_ISP_CC_MATRIX, c);
+	ctrls.set(V4L2_CID_USER_CISP_LITE_CCM, c);
 }
 
 void IpaVc4::applyBlackLevel(const struct BlackLevelStatus *blackLevelStatus, ControlList &ctrls)
 {
-	bcm2835_isp_black_level blackLevel;
+	cisp_lite_blc blackLevel;
 
 	blackLevel.enabled = 1;
-	blackLevel.black_level_r = blackLevelStatus->blackLevelR;
-	blackLevel.black_level_g = blackLevelStatus->blackLevelG;
-	blackLevel.black_level_b = blackLevelStatus->blackLevelB;
+	blackLevel.black_val[0] = blackLevelStatus->blackLevelR * 4096 / 65536;
+	blackLevel.black_val[1] = blackLevelStatus->blackLevelG * 4096 / 65536;
+	blackLevel.black_val[2] = blackLevelStatus->blackLevelG * 4096 / 65536;
+	blackLevel.black_val[3] = blackLevelStatus->blackLevelB * 4096 / 65536;
+	blackLevel.mul_coeff[0] = 0x100;
+	blackLevel.mul_coeff[1] = 0x100;
+	blackLevel.mul_coeff[2] = 0x100;
+	blackLevel.mul_coeff[3] = 0x100;
 
 	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&blackLevel),
 					    sizeof(blackLevel) });
-	ctrls.set(V4L2_CID_USER_BCM2835_ISP_BLACK_LEVEL, c);
+	ctrls.set(V4L2_CID_USER_CISP_LITE_BLC, c);
 }
 
 void IpaVc4::applyGamma(const struct ContrastStatus *contrastStatus, ControlList &ctrls)
 {
-	const unsigned int numGammaPoints = controller_.getHardwareConfig().numGammaPoints;
-	struct bcm2835_isp_gamma gamma;
+	struct cisp_lite_gamma gamma;
 
-	for (unsigned int i = 0; i < numGammaPoints - 1; i++) {
-		int x = i < 16 ? i * 1024
-			       : (i < 24 ? (i - 16) * 2048 + 16384
-					 : (i - 24) * 4096 + 32768);
-		gamma.x[i] = x;
-		gamma.y[i] = std::min<uint16_t>(65535, contrastStatus->gammaCurve.eval(x));
+	gamma.enabled = 1;
+
+	for (unsigned int i = 0; i < 256; i++) {
+		uint16_t x = i * 65536 / 256;
+		uint16_t y = contrastStatus->gammaCurve.eval(x);
+		// LOG(IPARPI, Debug) << "Gamma x " << x << " y " << y;
+		gamma.lut_table[i+256*0] = y * 256 / 65536; //R lut
+		gamma.lut_table[i+256*1] = y * 256 / 65536; //G lut
+		gamma.lut_table[i+256*2] = y * 256 / 65536; //B lut
 	}
 
-	gamma.x[numGammaPoints - 1] = 65535;
-	gamma.y[numGammaPoints - 1] = 65535;
-	gamma.enabled = 1;
 
 	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&gamma),
 					    sizeof(gamma) });
-	ctrls.set(V4L2_CID_USER_BCM2835_ISP_GAMMA, c);
+	ctrls.set(V4L2_CID_USER_CISP_LITE_GAMMA, c);
 }
 
-void IpaVc4::applyGEQ(const struct GeqStatus *geqStatus, ControlList &ctrls)
+void IpaVc4::applyGEQ(const struct GeqStatus * /*geqStatus*/, ControlList & /*ctrls*/)
 {
-	bcm2835_isp_geq geq;
-
-	geq.enabled = 1;
-	geq.offset = geqStatus->offset;
-	geq.slope.den = 1000;
-	geq.slope.num = 1000 * geqStatus->slope;
-
-	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&geq),
-					    sizeof(geq) });
-	ctrls.set(V4L2_CID_USER_BCM2835_ISP_GEQ, c);
 }
 
 void IpaVc4::applyDenoise(const struct DenoiseStatus *denoiseStatus, ControlList &ctrls)
 {
 	using RPiController::DenoiseMode;
-
-	bcm2835_isp_denoise denoise;
 	DenoiseMode mode = static_cast<DenoiseMode>(denoiseStatus->mode);
+	struct cisp_lite_bnr bnr = {
+	    .enabled = 0,
+	    .space_kernel_1 = {25,27,25,27,31,27,25,27,25},
+	    .space_kernel_2 = {29,29,29,29},
+	    .color_curve_x = {10,20,40,80,100,150,200,300,400},
+	    .color_curve_y = {25,15,7,3,1,0,0,0,0}
+	};
 
-	denoise.enabled = mode != DenoiseMode::Off;
-	denoise.constant = denoiseStatus->noiseConstant;
-	denoise.slope.num = 1000 * denoiseStatus->noiseSlope;
-	denoise.slope.den = 1000;
-	denoise.strength.num = 1000 * denoiseStatus->strength;
-	denoise.strength.den = 1000;
+	bnr.enabled = mode != DenoiseMode::Off;
 
-	/* Set the CDN mode to match the SDN operating mode. */
-	bcm2835_isp_cdn cdn;
-	switch (mode) {
-	case DenoiseMode::ColourFast:
-		cdn.enabled = 1;
-		cdn.mode = CDN_MODE_FAST;
-		break;
-	case DenoiseMode::ColourHighQuality:
-		cdn.enabled = 1;
-		cdn.mode = CDN_MODE_HIGH_QUALITY;
-		break;
-	default:
-		cdn.enabled = 0;
-	}
+	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&bnr),
+					    sizeof(bnr) });
+	ctrls.set(V4L2_CID_USER_CISP_LITE_BNR, c);
 
-	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&denoise),
-					    sizeof(denoise) });
-	ctrls.set(V4L2_CID_USER_BCM2835_ISP_DENOISE, c);
-
-	c = ControlValue(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&cdn),
-					      sizeof(cdn) });
-	ctrls.set(V4L2_CID_USER_BCM2835_ISP_CDN, c);
+	struct cisp_lite_yuvnr yuvnr = {
+	    .enabled = 0,
+	    .space_kernel = {28,29,29,30,29,29,28,29,30,30,30,30,30,29,29,30,31,31,31,30,29,30,30,31,31,31,30,30,29,30,31,31,31,30,29,29,30,30,30,30,30,29,28,29,29,30,29,29,28},
+	    .color_curve_x = {6,12,18,24,30,36,42,48,54},
+	    .color_curve_y = {25,20,16,12,8,5,3,1,1},
+	    .cnr_nr_level = 4
+	};
+	yuvnr.enabled = mode != DenoiseMode::Off;
+	yuvnr.cnr_nr_level = denoiseStatus->strength * 4;
+	ControlValue c2(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&yuvnr),
+					    sizeof(yuvnr) });
+	ctrls.set(V4L2_CID_USER_CISP_LITE_YUVNR, c2);
 }
 
 void IpaVc4::applySharpen(const struct SharpenStatus *sharpenStatus, ControlList &ctrls)
 {
-	bcm2835_isp_sharpen sharpen;
+	cisp_lite_ee ee;
+	ee.enabled = sharpenStatus->strength >= 0.5;
+	ee.strength = 16 + 16 * sharpenStatus->strength;//FIXME
+	LOG(IPARPI, Debug) << "Sharpen strength " << sharpenStatus->strength;
 
-	sharpen.enabled = 1;
-	sharpen.threshold.num = 1000 * sharpenStatus->threshold;
-	sharpen.threshold.den = 1000;
-	sharpen.strength.num = 1000 * sharpenStatus->strength;
-	sharpen.strength.den = 1000;
-	sharpen.limit.num = 1000 * sharpenStatus->limit;
-	sharpen.limit.den = 1000;
-
-	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&sharpen),
-					    sizeof(sharpen) });
-	ctrls.set(V4L2_CID_USER_BCM2835_ISP_SHARPEN, c);
+	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&ee),
+					    sizeof(ee) });
+	ctrls.set(V4L2_CID_USER_CISP_LITE_EE, c);
 }
 
 void IpaVc4::applyDPC(const struct DpcStatus *dpcStatus, ControlList &ctrls)
 {
-	bcm2835_isp_dpc dpc;
+	cisp_lite_dpc dpc;
 
-	dpc.enabled = 1;
-	dpc.strength = dpcStatus->strength;
+	if (dpcStatus->strength == 0) {
+		dpc.enabled = 0;
+		dpc.threshold = 0;
+	} else if (dpcStatus->strength == 1) {
+		dpc.enabled = 1;
+		dpc.threshold = 0x40;
+	} else {
+		dpc.enabled = 1;
+		dpc.threshold = 0x4;
+	}
 
 	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&dpc),
 					    sizeof(dpc) });
-	ctrls.set(V4L2_CID_USER_BCM2835_ISP_DPC, c);
+	ctrls.set(V4L2_CID_USER_CISP_LITE_DPC, c);
+}
+
+static float get_best_mul_rshift(float radio, int max_rshift, int &mul, int &rshift)
+{
+    int best_rshift = 1;
+    int best_mul = radio * (1 << best_rshift) + 0.5;
+    float min_diff = fabs(float(best_mul) / (1 << best_rshift) - radio);
+    for (int i = 2; i <= max_rshift; i++) {
+        int tmp_rshift = i;
+        int tmp_mul = radio * (1 << tmp_rshift) + 0.5;
+        float diff = fabs(float(tmp_mul) / (1 << tmp_rshift) - radio);
+        if (diff < min_diff) {
+            min_diff = diff;
+            best_rshift = tmp_rshift;
+            best_mul = tmp_mul;
+        }
+    }
+    mul = best_mul;
+    rshift = best_rshift;
+    return min_diff;
 }
 
 void IpaVc4::applyLS(const struct AlscStatus *lsStatus, ControlList &ctrls)
 {
-	/*
-	 * Program lens shading tables into pipeline.
-	 * Choose smallest cell size that won't exceed 63x48 cells.
-	 */
-	const int cellSizes[] = { 16, 32, 64, 128, 256 };
-	unsigned int numCells = std::size(cellSizes);
-	unsigned int i, w, h, cellSize;
-	for (i = 0; i < numCells; i++) {
-		cellSize = cellSizes[i];
-		w = (mode_.width + cellSize - 1) / cellSize;
-		h = (mode_.height + cellSize - 1) / cellSize;
-		if (w < 64 && h <= 48)
-			break;
-	}
+#define GRID_M 16
+#define GRID_N 12
+	uint16_t grid_width = (mode_.width + GRID_M / 2) / GRID_M;
+	uint16_t grid_height = (mode_.height + GRID_N / 2) / GRID_N;
+	int best_mul, best_rshift;
+	float diff;
+	diff = get_best_mul_rshift(1.0 / grid_width, 16, best_mul, best_rshift);
+    LOG(IPARPI, Debug) << "LSC grid_width " << grid_width << " best mul " << best_mul << " rshift " << best_rshift << " diff " << diff << std::endl;
+	uint16_t grid_width_mul = best_mul;
+	uint8_t  grid_width_rshift = best_rshift - 1;
+	diff = get_best_mul_rshift(1.0 / grid_height, 16, best_mul, best_rshift);
+    LOG(IPARPI, Debug) << "LSC grid_height " << grid_height << " best mul " << best_mul << " rshift " << best_rshift << " diff " << diff << std::endl;
+	uint16_t grid_height_mul = best_mul;
+	uint8_t  grid_height_rshift = best_rshift - 1;
 
-	if (i == numCells) {
-		LOG(IPARPI, Error) << "Cannot find cell size";
-		return;
-	}
+	struct cisp_lite_lsc lsc;
+	lsc.enabled = lsStatus ? 1 : 0;
+	lsc.grid_width = grid_width;
+	lsc.grid_height = grid_height;
+	lsc.grid_width_mul = grid_width_mul;
+	lsc.grid_width_rshift = grid_width_rshift;
+	lsc.grid_height_mul = grid_height_mul;
+	lsc.grid_height_rshift = grid_height_rshift;
 
-	/* We're going to supply corner sampled tables, 16 bit samples. */
-	w++, h++;
-	bcm2835_isp_lens_shading ls = {
-		.enabled = 1,
-		.grid_cell_size = cellSize,
-		.grid_width = w,
-		.grid_stride = w,
-		.grid_height = h,
-		/* .dmabuf will be filled in by pipeline handler. */
-		.dmabuf = 0,
-		.ref_transform = 0,
-		.corner_sampled = 1,
-		.gain_format = GAIN_FORMAT_U4P10
-	};
-
-	if (!lsTable_ || w * h * 4 * sizeof(uint16_t) > MaxLsGridSize) {
-		LOG(IPARPI, Error) << "Do not have a correctly allocate lens shading table!";
-		return;
-	}
-
+	uint16_t *gain_r = &lsc.grid_gain_table[0 * GRID_M * GRID_N];
+	uint16_t *gain_gr = &lsc.grid_gain_table[1 * GRID_M * GRID_N];
+	uint16_t *gain_gb = &lsc.grid_gain_table[2 * GRID_M * GRID_N];
+	uint16_t *gain_b = &lsc.grid_gain_table[3 * GRID_M * GRID_N];
 	if (lsStatus) {
-		/* Format will be u4.10 */
-		uint16_t *grid = static_cast<uint16_t *>(lsTable_);
-
-		resampleTable(grid, lsStatus->r, w, h);
-		resampleTable(grid + w * h, lsStatus->g, w, h);
-		memcpy(grid + 2 * w * h, grid + w * h, w * h * sizeof(uint16_t));
-		resampleTable(grid + 3 * w * h, lsStatus->b, w, h);
+		if (GRID_M * GRID_N != lsStatus->r.size() || GRID_M * GRID_N != lsStatus->g.size() || GRID_M * GRID_N != lsStatus->b.size()) {
+			LOG(IPARPI, Error) << "LSC AlscCellsX or AlscCellsY not equal to driver";
+			return;
+		}
+		for (int i = 0; i < GRID_N * GRID_M; i++) {
+			gain_r[i]  = lsStatus->r[i] * 256 + 0.5; //U4.8
+			gain_gr[i] = lsStatus->g[i] * 256 + 0.5; //U4.8
+			gain_gb[i] = lsStatus->g[i] * 256 + 0.5; //U4.8
+			gain_b[i]  = lsStatus->b[i] * 256 + 0.5; //U4.8
+		}
 	}
-
-	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&ls),
-					    sizeof(ls) });
-	ctrls.set(V4L2_CID_USER_BCM2835_ISP_LENS_SHADING, c);
+	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&lsc),
+					    sizeof(lsc) });
+	ctrls.set(V4L2_CID_USER_CISP_LITE_LSC, c);
 }
 
-void IpaVc4::applyAF(const struct AfStatus *afStatus, ControlList &lensCtrls)
+void IpaVc4::applyAF(const struct AfStatus * /*afStatus*/, ControlList &/*lensCtrls*/)
 {
-	if (afStatus->lensSetting) {
-		ControlValue v(afStatus->lensSetting.value());
-		lensCtrls.set(V4L2_CID_FOCUS_ABSOLUTE, v);
-	}
 }
 
+#if 0
 /*
  * Resamples a 16x12 table with central sampling to destW x destH with corner
  * sampling.
@@ -622,6 +642,7 @@ void IpaVc4::resampleTable(uint16_t dest[], const std::vector<double> &src,
 		}
 	}
 }
+#endif
 
 } /* namespace ipa::RPi */
 

@@ -13,7 +13,7 @@
 #include <libcamera/base/log.h>
 
 /* Maximum number of buffer slots to allocate in the V4L2 device driver. */
-static constexpr unsigned int maxV4L2BufferCount = 32;
+static constexpr unsigned int maxV4L2BufferCount = 8;//by bxq 32;
 
 namespace libcamera {
 

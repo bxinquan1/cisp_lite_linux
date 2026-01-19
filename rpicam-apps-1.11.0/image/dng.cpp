@@ -93,6 +93,7 @@ static bool is_mono(const PixelFormat &format)
 	return it != mono_formats.end();
 }
 
+#if 0 //by bxq
 static void unpack_10bit(uint8_t const *src, StreamInfo const &info, uint16_t *dest)
 {
 	unsigned int w_align = info.width & ~3;
@@ -111,6 +112,25 @@ static void unpack_10bit(uint8_t const *src, StreamInfo const &info, uint16_t *d
 			*dest++ = (ptr[x & 3] << 2) | ((ptr[4] >> ((x & 3) << 1)) & 3);
 	}
 }
+#else
+static void unpack_10bit_xy10(uint8_t *src, StreamInfo const &info, uint16_t *dest)
+{
+	unsigned int w_align = info.width / 3 * 3;
+	for (unsigned int y = 0; y < info.height; y++, src += info.stride)
+	{
+		uint32_t *ptr = (uint32_t*)src;
+		unsigned int x;
+		for (x = 0; x < w_align; x += 3, ptr += 1)
+		{
+			*dest++ = (*ptr >>  0) & 0x03ff;
+			*dest++ = (*ptr >> 10) & 0x03ff;
+			*dest++ = (*ptr >> 20) & 0x03ff;
+		}
+		for (; x < info.width; x++)
+			*dest++ = (*ptr >> ((x - w_align) * 10)) & 0x03ff;
+	}
+}
+#endif
 
 static void unpack_12bit(uint8_t const *src, StreamInfo const &info, uint16_t *dest)
 {
@@ -348,7 +368,8 @@ void dng_save(std::vector<libcamera::Span<uint8_t>> const &mem, StreamInfo const
 		switch (format.bits)
 		{
 		case 10:
-			unpack_10bit(mem[0].data(), info, &buf[0]);
+			//by bxq unpack_10bit(mem[0].data(), info, &buf[0]);
+			unpack_10bit_xy10(mem[0].data(), info, &buf[0]);
 			break;
 		case 12:
 			unpack_12bit(mem[0].data(), info, &buf[0]);

@@ -33,6 +33,7 @@ conf_files = files([
     'vd55g1_mono.json',
     'vd56g3.json',
     'vd56g3_mono.json',
+    'ar1335.json',
 ])
 
 install_data(conf_files,

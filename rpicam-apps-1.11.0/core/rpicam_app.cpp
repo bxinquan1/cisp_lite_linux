@@ -310,7 +310,7 @@ void RPiCamApp::ConfigureViewfinder()
 		// afterwards - so try to match the field of view.
 		if (options_->Get().width && options_->Get().height)
 			size = size.boundedToAspectRatio(Size(options_->Get().width, options_->Get().height));
-		size.alignDownTo(2, 2); // YUV420 will want to be even
+		size.alignDownTo(2, 2); // YUYV will want to be even
 		LOG(2, "Viewfinder size chosen is " << size.toString());
 	}
 
@@ -324,7 +324,7 @@ void RPiCamApp::ConfigureViewfinder()
 	}
 
 	// Now we get to override any of the default settings from the options_->Get().
-	configuration_->at(0).pixelFormat = libcamera::formats::YUV420;
+	configuration_->at(0).pixelFormat = libcamera::formats::YUYV;
 	configuration_->at(0).size = size;
 	if (options_->Get().viewfinder_buffer_count > 0)
 		configuration_->at(0).bufferCount = options_->Get().viewfinder_buffer_count;
@@ -390,7 +390,7 @@ void RPiCamApp::ConfigureZsl(unsigned int still_flags)
 	else if (still_flags & FLAG_STILL_RGB)
 		configuration_->at(0).pixelFormat = libcamera::formats::RGB888;
 	else
-		configuration_->at(0).pixelFormat = libcamera::formats::YUV420;
+		configuration_->at(0).pixelFormat = libcamera::formats::YUYV;
 	if (options_->Get().buffer_count > 0)
 		configuration_->at(0).bufferCount = options_->Get().buffer_count;
 	else
@@ -432,7 +432,7 @@ void RPiCamApp::ConfigureZsl(unsigned int still_flags)
 		// afterwards - so try to match the field of view.
 		if (options_->Get().width && options_->Get().height)
 			size = size.boundedToAspectRatio(Size(options_->Get().width, options_->Get().height));
-		size.alignDownTo(2, 2); // YUV420 will want to be even
+		size.alignDownTo(2, 2); // YUYV will want to be even
 		LOG(2, "Viewfinder size chosen is " << size.toString());
 	}
 
@@ -446,7 +446,7 @@ void RPiCamApp::ConfigureZsl(unsigned int still_flags)
 	}
 
 	// Now we get to override any of the default settings from the options_->Get().
-	configuration_->at(1).pixelFormat = libcamera::formats::YUV420;
+	configuration_->at(1).pixelFormat = libcamera::formats::YUYV;
 	configuration_->at(1).size = size;
 	configuration_->at(1).bufferCount = configuration_->at(0).bufferCount;
 
@@ -491,7 +491,7 @@ void RPiCamApp::ConfigureStill(unsigned int flags)
 	else if (flags & FLAG_STILL_RGB48)
 		configuration_->at(0).pixelFormat = libcamera::formats::RGB161616;
 	else
-		configuration_->at(0).pixelFormat = libcamera::formats::YUV420;
+		configuration_->at(0).pixelFormat = libcamera::formats::YUYV;
 	if ((flags & FLAG_STILL_BUFFER_MASK) == FLAG_STILL_DOUBLE_BUFFER)
 		configuration_->at(0).bufferCount = 2;
 	else if ((flags & FLAG_STILL_BUFFER_MASK) == FLAG_STILL_TRIPLE_BUFFER)
@@ -549,7 +549,7 @@ void RPiCamApp::ConfigureVideo(unsigned int flags)
 
 	// Now we get to override any of the default settings from the options_->Get().
 	StreamConfiguration &cfg = configuration_->at(0);
-	cfg.pixelFormat = libcamera::formats::YUV420;
+	cfg.pixelFormat = libcamera::formats::YUYV;
 	cfg.bufferCount = 6; // 6 buffers is better than 4
 	if (options_->Get().buffer_count > 0)
 		cfg.bufferCount = options_->Get().buffer_count;
@@ -625,6 +625,9 @@ void RPiCamApp::Teardown()
 			munmap(span.data(), span.size());
 	}
 	mapped_buffers_.clear();
+
+	delete allocator_;
+	allocator_ = nullptr;
 
 	configuration_.reset();
 
@@ -1025,31 +1028,33 @@ void RPiCamApp::setupCapture()
 
 	// Next allocate all the buffers we need, mmap them and store them on a free list.
 
+	allocator_ = new FrameBufferAllocator(camera_);
 	for (StreamConfiguration &config : *configuration_)
 	{
 		Stream *stream = config.stream();
-		std::vector<std::unique_ptr<FrameBuffer>> fb;
 
-		for (unsigned int i = 0; i < config.bufferCount; i++)
+		if (allocator_->allocate(stream) < 0)
+			throw std::runtime_error("failed to allocate capture buffers");
+
+		for (const std::unique_ptr<FrameBuffer> &buffer : allocator_->buffers(stream))
 		{
-			std::string name("rpicam-apps" + std::to_string(i));
-			libcamera::UniqueFD fd = dma_heap_.alloc(name.c_str(), config.frameSize);
-
-			if (!fd.isValid())
-				throw std::runtime_error("failed to allocate capture buffers for stream");
-
-			std::vector<FrameBuffer::Plane> plane(1);
-			plane[0].fd = libcamera::SharedFD(std::move(fd));
-			plane[0].offset = 0;
-			plane[0].length = config.frameSize;
-
-			fb.push_back(std::make_unique<FrameBuffer>(plane));
-			void *memory = mmap(NULL, config.frameSize, PROT_READ | PROT_WRITE, MAP_SHARED, plane[0].fd.get(), 0);
-			mapped_buffers_[fb.back().get()].push_back(
-						libcamera::Span<uint8_t>(static_cast<uint8_t *>(memory), config.frameSize));
+			// "Single plane" buffers appear as multi-plane here, but we can spot them because then
+			// planes all share the same fd. We accumulate them so as to mmap the buffer only once.
+			size_t buffer_size = 0;
+			for (unsigned i = 0; i < buffer->planes().size(); i++)
+			{
+				const FrameBuffer::Plane &plane = buffer->planes()[i];
+				buffer_size += plane.length;
+				if (i == buffer->planes().size() - 1 || plane.fd.get() != buffer->planes()[i + 1].fd.get())
+				{
+					void *memory = mmap(NULL, buffer_size, PROT_READ | PROT_WRITE, MAP_SHARED, plane.fd.get(), 0);
+					mapped_buffers_[buffer.get()].push_back(
+						libcamera::Span<uint8_t>(static_cast<uint8_t *>(memory), buffer_size));
+					buffer_size = 0;
+				}
+			}
+			frame_buffers_[stream].push(buffer.get());
 		}
-
-		frame_buffers_[stream] = std::move(fb);
 	}
 	LOG(2, "Buffers allocated and mapped");
 
@@ -1060,14 +1065,7 @@ void RPiCamApp::setupCapture()
 
 void RPiCamApp::makeRequests()
 {
-	std::map<Stream *, std::queue<FrameBuffer *>> free_buffers;
-
-	for (auto &kv : frame_buffers_)
-	{
-		free_buffers[kv.first] = {};
-		for (auto &b : kv.second)
-			free_buffers[kv.first].push(b.get());
-	}
+	auto free_buffers(frame_buffers_);
 
 	while (true)
 	{
@@ -1196,8 +1194,8 @@ void RPiCamApp::previewThread()
 				preview_cond_var_.wait(lock);
 		}
 
-		if (item.stream->configuration().pixelFormat != libcamera::formats::YUV420)
-			throw std::runtime_error("Preview windows only support YUV420");
+		if (item.stream->configuration().pixelFormat != libcamera::formats::YUYV)
+			throw std::runtime_error("Preview windows only support YUYV");
 
 		StreamInfo info = GetStreamInfo(item.stream);
 		FrameBuffer *buffer = item.completed_request->buffers[item.stream];

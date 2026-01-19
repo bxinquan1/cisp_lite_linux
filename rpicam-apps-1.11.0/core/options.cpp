@@ -189,6 +189,8 @@ Platform get_platform()
 			return Platform::PISP;
 		else if (!strncmp((char *)caps.card, "bm2835 mmal", sizeof(caps.card)))
 			return Platform::LEGACY;
+		else if (!strncmp((char *)caps.driver, "xilinx-vipp", sizeof(caps.driver)))
+			return Platform::VC4; //by bxq
 		else
 			unknown = true;
 	}

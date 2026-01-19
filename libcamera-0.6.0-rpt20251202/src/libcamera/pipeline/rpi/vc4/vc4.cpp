@@ -7,7 +7,7 @@
 
 #include <memory>
 
-#include <linux/bcm2835-isp.h>
+#include <linux/cisp-lite.h>
 #include <linux/v4l2-controls.h>
 #include <linux/videodev2.h>
 
@@ -63,7 +63,13 @@ public:
 		return unicam_[Unicam::Image].dev();
 	}
 
+	V4L2Subdevice *mipirxDevice() override
+	{
+		return mipirx_.get();
+	}
+
 	void platformFreeBuffers() override
+
 	{
 	}
 
@@ -71,6 +77,7 @@ public:
 
 	int platformPipelineConfigure(const std::unique_ptr<YamlObject> &root) override;
 
+	void triggerIsp(bool b_start);
 	void platformStart() override;
 	void platformStop() override;
 
@@ -84,6 +91,9 @@ public:
 	void setCameraTimeout(uint32_t maxFrameLengthMs);
 
 	/* Array of Unicam and ISP device streams and associated buffers/streams. */
+	std::unique_ptr<V4L2Subdevice> mipirx_;
+	std::unique_ptr<V4L2Subdevice> axis_subsetconv_;
+	std::unique_ptr<V4L2Subdevice> cisp_lite_;
 	RPi::Device<Unicam, 2> unicam_;
 	RPi::Device<Isp, 4> isp_;
 
@@ -185,7 +195,8 @@ bool PipelineHandlerVc4::match(DeviceEnumerator *enumerator)
 	 * device nodes due to a sensor subdevice failure.
 	 */
 	for (unsigned int i = 0; i < numUnicamDevices; i++) {
-		DeviceMatch unicam("unicam");
+		DeviceMatch unicam("xilinx-video");
+		unicam.add("vcap_mipi_csi2_rx_ias1 output 0");
 		std::shared_ptr<MediaDevice> unicamDevice = acquireMediaDevice(enumerator, unicam);
 
 		if (!unicamDevice) {
@@ -193,7 +204,8 @@ bool PipelineHandlerVc4::match(DeviceEnumerator *enumerator)
 			continue;
 		}
 
-		DeviceMatch isp("bcm2835-isp");
+		DeviceMatch isp("xilinx-video");
+		isp.add("isp_pipe_video_dev input 0");
 		std::shared_ptr<MediaDevice> ispDevice = acquireMediaDevice(enumerator, isp);
 
 		if (!ispDevice) {
@@ -213,7 +225,7 @@ bool PipelineHandlerVc4::match(DeviceEnumerator *enumerator)
 
 			std::unique_ptr<RPi::CameraData> cameraData = std::make_unique<Vc4CameraData>(this);
 			int ret = RPi::PipelineHandlerBase::registerCamera(cameraData,
-									   unicamDevice, "unicam-image",
+									   unicamDevice, "a0020000.mipi_rx_to_video",
 									   ispDevice, entity);
 			if (ret)
 				LOG(RPI, Error) << "Failed to register camera "
@@ -354,17 +366,23 @@ int PipelineHandlerVc4::platformRegister(std::unique_ptr<RPi::CameraData> &camer
 	if (!data->dmaHeap_.isValid())
 		return -ENOMEM;
 
-	MediaEntity *unicamImage = unicam->getEntityByName("unicam-image");
-	MediaEntity *ispOutput0 = isp->getEntityByName("bcm2835-isp0-output0");
-	MediaEntity *ispCapture1 = isp->getEntityByName("bcm2835-isp0-capture1");
-	MediaEntity *ispCapture2 = isp->getEntityByName("bcm2835-isp0-capture2");
-	MediaEntity *ispCapture3 = isp->getEntityByName("bcm2835-isp0-capture3");
+	MediaEntity *unicamImage = unicam->getEntityByName("vcap_mipi_csi2_rx_ias1 output 0");
+	MediaEntity *unicamMipirx = unicam->getEntityByName("a0020000.mipi_rx_to_video");
+	MediaEntity *ispOutput0 = isp->getEntityByName("isp_pipe_video_dev input 0");
+	MediaEntity *ispCapture1 = isp->getEntityByName("isp_pipe_video_dev output 1");
+	MediaEntity *ispCapture2 = isp->getEntityByName("isp_pipe_video_dev output 2");
+	MediaEntity *ispCapture3 = isp->getEntityByName("cisp-lite_stat");
+	MediaEntity *unicamAxisConv = unicam->getEntityByName("axi:camif_ias1_axis_subsetconv");
+	MediaEntity *ispCispLite = isp->getEntityByName("b0010000.cisp_lite");
 
-	if (!unicamImage || !ispOutput0 || !ispCapture1 || !ispCapture2 || !ispCapture3)
+	if (!unicamImage || !unicamMipirx || !ispOutput0 || !ispCapture1 || !ispCapture2 || !ispCapture3 || !unicamAxisConv || !ispCispLite)
 		return -ENOENT;
 
 	/* Locate and open the unicam video streams. */
 	data->unicam_[Unicam::Image] = RPi::Stream("Unicam Image", unicamImage);
+	data->mipirx_ = std::make_unique<V4L2Subdevice>(unicamMipirx);
+	data->axis_subsetconv_ = std::make_unique<V4L2Subdevice>(unicamAxisConv);
+	data->cisp_lite_ = std::make_unique<V4L2Subdevice>(ispCispLite);
 
 	/* An embedded data node will not be present if the sensor does not support it. */
 	MediaEntity *unicamEmbedded = unicam->getEntityByName("unicam-embedded");
@@ -408,6 +426,24 @@ int PipelineHandlerVc4::platformRegister(std::unique_ptr<RPi::CameraData> &camer
 
 	for (auto &stream : data->isp_)
 		data->streams_.push_back(&stream);
+
+	{
+		int ret = data->mipirx_->open();
+		if (ret)
+			return ret;
+		ret = data->axis_subsetconv_->open();
+		if (ret)
+			return ret;
+		ret = data->cisp_lite_->open();
+		if (ret)
+			return ret;
+
+		//init convOutSubFmt
+		V4L2SubdeviceFormat convOutSubFmt;
+		data->axis_subsetconv_->getFormat(1, &convOutSubFmt);
+		convOutSubFmt.code = MEDIA_BUS_FMT_Y10_1X10;
+		data->axis_subsetconv_->setFormat(1, &convOutSubFmt);
+	}
 
 	for (auto stream : data->streams_) {
 		int ret = stream->dev()->open();
@@ -691,13 +727,7 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 	if (outStreams.size() <= 1) {
 		V4L2VideoDevice *dev = isp_[Isp::Output1].dev();
 
-		V4L2DeviceFormat output1Format;
-		constexpr Size maxDimensions(1200, 1200);
-		const Size limit = maxDimensions.boundedToAspectRatio(format.size);
-
-		output1Format.size = (format.size / 2).boundedTo(limit).alignedDownTo(2, 2);
-		output1Format.colorSpace = format.colorSpace;
-		output1Format.fourcc = dev->toV4L2PixelFormat(formats::YUV420);
+		V4L2DeviceFormat output1Format = format; //same with output0
 
 		LOG(RPI, Debug) << "Setting ISP Output1 (internal) to "
 				<< output1Format;
@@ -710,9 +740,94 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 		}
 	}
 
+	{
+		//by bxq configure the formats of all sub-devices in capture&isp 's pipeline
+		V4L2DeviceFormat ispOutDevFmt0, ispOutDevFmt1;
+		isp_[Isp::Output0].dev()->getFormat(&ispOutDevFmt0);
+		isp_[Isp::Output1].dev()->getFormat(&ispOutDevFmt1);
+		V4L2SubdeviceFormat snsSubFmt = rpiConfig->sensorFormat_;
+		V4L2SubdeviceFormat convOutSubFmt;
+		V4L2SubdeviceFormat ispOutSubFmt0;
+		V4L2SubdeviceFormat ispOutSubFmt1;
+
+		//set convOutSubFmt
+		convOutSubFmt = snsSubFmt;
+		switch (snsSubFmt.code) {
+			case MEDIA_BUS_FMT_SRGGB8_1X8:
+			case MEDIA_BUS_FMT_SGRBG8_1X8:
+			case MEDIA_BUS_FMT_SGBRG8_1X8:
+			case MEDIA_BUS_FMT_SBGGR8_1X8:
+				convOutSubFmt.code = MEDIA_BUS_FMT_Y8_1X8;
+				break;
+			case MEDIA_BUS_FMT_SRGGB10_1X10:
+			case MEDIA_BUS_FMT_SGRBG10_1X10:
+			case MEDIA_BUS_FMT_SGBRG10_1X10:
+			case MEDIA_BUS_FMT_SBGGR10_1X10:
+				convOutSubFmt.code = MEDIA_BUS_FMT_Y10_1X10;
+				break;
+			case MEDIA_BUS_FMT_SRGGB12_1X12:
+			case MEDIA_BUS_FMT_SGRBG12_1X12:
+			case MEDIA_BUS_FMT_SGBRG12_1X12:
+			case MEDIA_BUS_FMT_SBGGR12_1X12:
+				convOutSubFmt.code = MEDIA_BUS_FMT_Y12_1X12;
+				break;
+			default:
+				LOG(RPI, Error) << "AXIS subsetconv not support sensor format " << snsSubFmt;
+				return -EINVAL;
+		}
+
+		//set ispOutSubFmt0
+		ispOutSubFmt0.size = ispOutDevFmt0.size;
+		ispOutSubFmt0.colorSpace = ispOutDevFmt0.colorSpace;
+		switch (ispOutDevFmt0.fourcc) {
+			case V4L2_PIX_FMT_RGB24:
+			case V4L2_PIX_FMT_BGR24:
+				ispOutSubFmt0.code = MEDIA_BUS_FMT_RBG888_1X24;
+				break;
+			case V4L2_PIX_FMT_YUYV:
+			case V4L2_PIX_FMT_UYVY:
+				ispOutSubFmt0.code = MEDIA_BUS_FMT_UYVY8_1X16;
+				break;
+			case V4L2_PIX_FMT_NV12:
+				ispOutSubFmt0.code = MEDIA_BUS_FMT_VYYUYY8_1X24;
+				break;
+			default:
+				LOG(RPI, Error) << "ISP Output0 not support " << ispOutDevFmt0;
+				return -EINVAL;
+		}
+
+		//set ispOutSubFmt1
+		ispOutSubFmt1.size = ispOutDevFmt1.size;
+		ispOutSubFmt1.colorSpace = ispOutDevFmt1.colorSpace;
+		switch (ispOutDevFmt1.fourcc) {
+			case V4L2_PIX_FMT_RGB24:
+			case V4L2_PIX_FMT_BGR24:
+				ispOutSubFmt1.code = MEDIA_BUS_FMT_RBG888_1X24;
+				break;
+			case V4L2_PIX_FMT_YUYV:
+			case V4L2_PIX_FMT_UYVY:
+				ispOutSubFmt1.code = MEDIA_BUS_FMT_UYVY8_1X16;
+				break;
+			case V4L2_PIX_FMT_NV12:
+				ispOutSubFmt1.code = MEDIA_BUS_FMT_VYYUYY8_1X24;
+				break;
+			default:
+				LOG(RPI, Error) << "ISP Output1 not support " << ispOutDevFmt1;
+				return -EINVAL;
+		}
+
+		mipirx_->setFormat(0, &snsSubFmt);
+		mipirx_->setFormat(1, &snsSubFmt);
+		axis_subsetconv_->setFormat(0, &snsSubFmt);
+		axis_subsetconv_->setFormat(1, &convOutSubFmt);
+		cisp_lite_->setFormat(0, &snsSubFmt);
+		cisp_lite_->setFormat(1, &ispOutSubFmt0);
+		cisp_lite_->setFormat(2, &ispOutSubFmt1);
+	}
+
 	/* ISP statistics output format. */
 	format = {};
-	format.fourcc = V4L2PixelFormat(V4L2_META_FMT_BCM2835_ISP_STATS);
+	format.fourcc = V4L2PixelFormat(V4L2_META_FMT_CISP_LITE_STAT);
 	ret = isp_[Isp::Stats].dev()->setFormat(&format);
 	if (ret) {
 		LOG(RPI, Error) << "Failed to set format on ISP stats stream: "
@@ -741,29 +856,29 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 		}
 	}
 
-	/* Figure out the smallest selection the ISP will allow. */
-	Rectangle testCrop(0, 0, 1, 1);
-	isp_[Isp::Input].dev()->setSelection(V4L2_SEL_TGT_CROP, &testCrop);
+	// /* Figure out the smallest selection the ISP will allow. */
+	// Rectangle testCrop(0, 0, 1, 1);
+	// isp_[Isp::Input].dev()->setSelection(V4L2_SEL_TGT_CROP, &testCrop);
 
-	/* Adjust aspect ratio by providing crops on the input image. */
-	Size size = unicamFormat.size.boundedToAspectRatio(maxSize);
-	Rectangle ispCrop = size.centeredTo(Rectangle(unicamFormat.size).center());
+	// /* Adjust aspect ratio by providing crops on the input image. */
+	// Size size = unicamFormat.size.boundedToAspectRatio(maxSize);
+	// Rectangle ispCrop = size.centeredTo(Rectangle(unicamFormat.size).center());
 
-	platformSetIspCrop(0, ispCrop);
-	/*
-	 * Set the scaler crop to the value we are using (scaled to native sensor
-	 * coordinates).
-	 */
-	cropParams_.emplace(std::piecewise_construct,
-			    std::forward_as_tuple(0),
-			    std::forward_as_tuple(ispCrop, testCrop.size(), 0));
+	// platformSetIspCrop(0, ispCrop);
+	// /*
+	//  * Set the scaler crop to the value we are using (scaled to native sensor
+	//  * coordinates).
+	//  */
+	// cropParams_.emplace(std::piecewise_construct,
+	// 		    std::forward_as_tuple(0),
+	// 		    std::forward_as_tuple(ispCrop, testCrop.size(), 0));
 
 	return 0;
 }
 
 int Vc4CameraData::platformConfigureIpa(ipa::RPi::ConfigParams &params)
 {
-	params.ispControls = isp_[Isp::Input].dev()->controls();
+	params.ispControls = isp_[Isp::Stats].dev()->controls();
 
 	/* Allocate the lens shading table via dmaHeap and pass to the IPA. */
 	if (!lsTable_.isValid()) {
@@ -782,8 +897,19 @@ int Vc4CameraData::platformConfigureIpa(ipa::RPi::ConfigParams &params)
 	return 0;
 }
 
+void Vc4CameraData::triggerIsp(bool b_start)
+{
+	/* Manual Trigger */
+	ControlList ctrls(isp_[Isp::Stats].dev()->controls());
+	cisp_lite_trigger trig = {.auto_start = 0, .force_start = b_start};
+	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&trig), sizeof(trig) });
+	ctrls.set(V4L2_CID_USER_CISP_LITE_TRIGGER, c);
+	isp_[Isp::Stats].dev()->setControls(&ctrls);
+}
+
 void Vc4CameraData::platformStart()
 {
+	triggerIsp(false); //config manual trigger
 }
 
 void Vc4CameraData::platformStop()
@@ -833,6 +959,19 @@ void Vc4CameraData::unicamBufferDequeue(FrameBuffer *buffer)
 		ctrl.set(controls::SensorTimestamp, sensorTimestamp);
 		ctrl.set(controls::FrameWallClock, wallClockTimestamp);
 		bayerQueue_.push({ buffer, std::move(ctrl), delayContext });
+		static uint64_t last_time = 0;
+		static unsigned frame_cnt = 0;
+		struct timespec tp;
+		clock_gettime(CLOCK_MONOTONIC, &tp);
+		uint64_t curr_time = (tp.tv_sec * 1000000ULL + tp.tv_nsec / 1000ULL);
+		frame_cnt ++;
+		if (!last_time)
+			last_time = curr_time;
+		if (curr_time >= last_time + 1000000LLU) {
+			LOG(RPI, Warning) << "cisp fps " << frame_cnt;
+			last_time += 1000000LLU;
+			frame_cnt = 0;
+		}
 	} else {
 		embeddedQueue_.push(buffer);
 	}
@@ -921,6 +1060,7 @@ void Vc4CameraData::prepareIspComplete(const ipa::RPi::BufferIds &buffers,
 	LOG(RPI, Debug) << "Input re-queue to ISP, buffer id " << (bayer & RPi::MaskID)
 			<< ", timestamp: " << buffer->metadata().timestamp;
 
+	triggerIsp(true);
 	isp_[Isp::Input].queueBuffer(buffer);
 
 	if (sensorMetadata_ && embeddedId) {
@@ -935,16 +1075,7 @@ void Vc4CameraData::setIspControls(const ControlList &controls)
 {
 	ControlList ctrls = controls;
 
-	if (ctrls.contains(V4L2_CID_USER_BCM2835_ISP_LENS_SHADING)) {
-		ControlValue &value =
-			const_cast<ControlValue &>(ctrls.get(V4L2_CID_USER_BCM2835_ISP_LENS_SHADING));
-		Span<uint8_t> s = value.data();
-		bcm2835_isp_lens_shading *ls =
-			reinterpret_cast<bcm2835_isp_lens_shading *>(s.data());
-		ls->dmabuf = lsTable_.get();
-	}
-
-	isp_[Isp::Input].dev()->setControls(&ctrls);
+	isp_[Isp::Stats].dev()->setControls(&ctrls);
 	handleState();
 }
 

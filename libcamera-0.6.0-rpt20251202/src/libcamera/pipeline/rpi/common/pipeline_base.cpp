@@ -363,6 +363,11 @@ V4L2DeviceFormat PipelineHandlerBase::toV4L2DeviceFormat(const V4L2VideoDevice *
 	deviceFormat.size = stream->size;
 	deviceFormat.planes[0].bpl = stream->stride;
 	deviceFormat.colorSpace = stream->colorSpace;
+	if (deviceFormat.fourcc == V4L2_PIX_FMT_XY10) { //by bxq
+		deviceFormat.planesCount = 1;
+		deviceFormat.planes[0].bpl = (((deviceFormat.size.width + 2) / 3 * 4) + 255) / 256 * 256;
+		deviceFormat.planes[0].size = deviceFormat.planes[0].bpl * deviceFormat.size.height;
+	}
 
 	return deviceFormat;
 }
@@ -378,6 +383,11 @@ V4L2DeviceFormat PipelineHandlerBase::toV4L2DeviceFormat(const V4L2VideoDevice *
 	deviceFormat.fourcc = dev->toV4L2PixelFormat(pix);
 	deviceFormat.size = format.size;
 	deviceFormat.colorSpace = format.colorSpace;
+	if (deviceFormat.fourcc == V4L2_PIX_FMT_XY10) { //by bxq
+		deviceFormat.planesCount = 1;
+		deviceFormat.planes[0].bpl = (((deviceFormat.size.width + 2) / 3 * 4) + 255) / 256 * 256;
+		deviceFormat.planes[0].size = deviceFormat.planes[0].bpl * deviceFormat.size.height;
+	}
 	return deviceFormat;
 }
 
@@ -446,9 +456,9 @@ PipelineHandlerBase::generateConfiguration(Camera *camera, Span<const StreamRole
 
 		case StreamRole::Viewfinder:
 			fmts = data->ispFormats();
-			pixelFormat = formats::XRGB8888;
+			pixelFormat = formats::YUYV;
 			colorSpace = ColorSpace::Sycc;
-			size = { 800, 600 };
+			size = { 1920, 1080 };
 			bufferCount = 4;
 			break;
 
@@ -696,7 +706,11 @@ int PipelineHandlerBase::start(Camera *camera, const ControlList *controls)
 	data->state_ = CameraData::State::Idle;
 
 	/* Enable SOF event generation. */
-	data->frontendDevice()->setFrameStartEnabled(true);
+	if (data->mipirxDevice() != NULL) {
+		data->mipirxDevice()->setFrameStartEnabled(true);
+	} else {
+		data->frontendDevice()->setFrameStartEnabled(true);
+	}
 
 	data->platformStart();
 
@@ -723,7 +737,11 @@ void PipelineHandlerBase::stopDevice(Camera *camera)
 		stream->dev()->streamOff();
 
 	/* Disable SOF event generation. */
-	data->frontendDevice()->setFrameStartEnabled(false);
+	if (data->mipirxDevice() != NULL) {
+		data->mipirxDevice()->setFrameStartEnabled(false);
+	} else {
+		data->frontendDevice()->setFrameStartEnabled(false);
+	}
 
 	data->clearIncompleteRequests();
 
@@ -865,7 +883,11 @@ int PipelineHandlerBase::registerCamera(std::unique_ptr<RPi::CameraData> &camera
 
 	/* Setup the general IPA signal handlers. */
 	data->frontendDevice()->dequeueTimeout.connect(data, &RPi::CameraData::cameraTimeout);
-	data->frontendDevice()->frameStart.connect(data, &RPi::CameraData::frameStarted);
+	if (data->mipirxDevice() != NULL) {
+		data->mipirxDevice()->frameStart.connect(data, &RPi::CameraData::frameStarted);
+	} else {
+		data->frontendDevice()->frameStart.connect(data, &RPi::CameraData::frameStarted);
+	}
 	data->ipa_->setDelayedControls.connect(data, &CameraData::setDelayedControls);
 	data->ipa_->setLensControls.connect(data, &CameraData::setLensControls);
 	data->ipa_->metadataReady.connect(data, &CameraData::metadataReady);
@@ -971,6 +993,11 @@ V4L2SubdeviceFormat CameraData::findBestFormat(const Size &req, unsigned int bit
 
 void CameraData::freeBuffers()
 {
+	if (!buffersAllocated_) {
+		LOG(RPI, Debug) << "by bxq";
+		return;
+	}
+
 	if (ipa_) {
 		/*
 		 * Copy the buffer ids from the unordered_set to a vector to
@@ -1368,6 +1395,20 @@ void CameraData::cameraTimeout()
 void CameraData::frameStarted(uint32_t sequence)
 {
 	LOG(RPI, Debug) << "Frame start " << sequence;
+
+	static uint64_t last_time = 0;
+	static unsigned frame_cnt = 0;
+	struct timespec tp;
+	clock_gettime(CLOCK_MONOTONIC, &tp);
+	uint64_t curr_time = (tp.tv_sec * 1000000ULL + tp.tv_nsec / 1000ULL);
+	frame_cnt ++;
+	if (!last_time)
+		last_time = curr_time;
+	if (curr_time >= last_time + 1000000LLU) {
+		LOG(RPI, Warning) << "mipi fps " << frame_cnt;
+		last_time += 1000000LLU;
+		frame_cnt = 0;
+	}
 
 	/* Write any controls for the next frame as soon as we can. */
 	delayedCtrls_->applyControls(sequence);

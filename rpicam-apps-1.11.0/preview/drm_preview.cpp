@@ -244,7 +244,8 @@ void DrmPreview::findPlane()
 
 DrmPreview::DrmPreview(Options const *options) : Preview(options), last_fd_(-1), first_time_(true)
 {
-	drmfd_ = drmOpen("vc4", NULL);
+	//by bxq drmfd_ = drmOpen("vc4", NULL);
+	drmfd_ = drmOpen(NULL, "fd4a0000.display");
 	if (drmfd_ < 0)
 		throw std::runtime_error("drmOpen failed: " + std::string(ERRSTR));
 
@@ -262,7 +263,7 @@ DrmPreview::DrmPreview(Options const *options) : Preview(options), last_fd_(-1),
 
 		conId_ = 0;
 		findCrtc();
-		out_fourcc_ = DRM_FORMAT_YUV420;
+		out_fourcc_ = DRM_FORMAT_YUYV;
 		findPlane();
 	}
 	catch (std::exception const &e)
