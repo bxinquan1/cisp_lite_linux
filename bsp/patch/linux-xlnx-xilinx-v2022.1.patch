@@ -6917,7 +6917,7 @@ index 30fcc83df..c628d54c6 100644
 +# end of Kernel Testing and Coverage
 +# end of Kernel hacking
 diff --git a/linux-xlnx-xilinx-v2022.1/drivers/media/platform/xilinx/xilinx-dma.c b/linux-xlnx-xilinx-v2022.1/drivers/media/platform/xilinx/xilinx-dma.c
-index b72d22b25..57258fbbe 100644
+index b72d22b25..baab62323 100644
 --- a/linux-xlnx-xilinx-v2022.1/drivers/media/platform/xilinx/xilinx-dma.c
 +++ b/linux-xlnx-xilinx-v2022.1/drivers/media/platform/xilinx/xilinx-dma.c
 @@ -271,7 +271,7 @@ static void xvip_dma_complete(void *param)
@@ -7101,23 +7101,21 @@ index b72d22b25..57258fbbe 100644
  		} else {
  			ret = -EINVAL;
  		}
-@@ -1200,6 +1278,7 @@ static int xvip_dma_open(struct file *file)
- 	if (ret)
- 		return ret;
- 
-+#if 0 //XXX by bxq
- 	/* Disable the low latency mode as default */
- 	if (v4l2_fh_is_singular_file(file)) {
+@@ -1205,8 +1283,13 @@ static int xvip_dma_open(struct file *file)
  		struct xvip_dma *dma = video_drvdata(file);
-@@ -1209,6 +1288,7 @@ static int xvip_dma_open(struct file *file)
+ 
+ 		mutex_lock(&dma->lock);
++#if 1 //XXX by bxq Enable the low latency mode as default
++		dma->low_latency_cap = true;
++		xilinx_xdma_set_mode(dma->dma, DEFAULT);
++#else
+ 		dma->low_latency_cap = false;
  		xilinx_xdma_set_mode(dma->dma, AUTO_RESTART);
++#endif
  		mutex_unlock(&dma->lock);
  	}
-+#endif
  
- 	return 0;
- }
-@@ -1372,7 +1452,7 @@ int xvip_dma_init(struct xvip_composite_device *xdev, struct xvip_dma *dma,
+@@ -1372,7 +1455,7 @@ int xvip_dma_init(struct xvip_composite_device *xdev, struct xvip_dma *dma,
  	dma->video.release = video_device_release_empty;
  	dma->video.ioctl_ops = &xvip_dma_ioctl_ops;
  	dma->video.lock = &dma->lock;

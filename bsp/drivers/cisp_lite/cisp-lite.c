@@ -1247,27 +1247,27 @@ static int isp_power_off(struct isp_state *isp)
 //////////////////////////////////////////////////////////
 // isp default params
 
-static const struct cisp_lite_dpc cfg_dpc = {
+static struct cisp_lite_dpc cfg_dpc = {
     .enabled = 0,
     .threshold = 1024
 };
-static const struct cisp_lite_blc cfg_blc = {
+static struct cisp_lite_blc cfg_blc = {
     .enabled = 0,
     .black_val = {160,160,160,160},
     .mul_coeff = {266,266,266,266}
 };
-static const struct cisp_lite_bnr cfg_bnr = {
+static struct cisp_lite_bnr cfg_bnr = {
     .enabled = 0,
     .space_kernel_1 = {25,27,25,27,31,27,25,27,25},
     .space_kernel_2 = {29,29,29,29},
     .color_curve_x = {10,20,40,80,100,150,200,300,400},
     .color_curve_y = {25,15,7,3,1,0,0,0,0}
 };
-static const struct cisp_lite_dgain cfg_dgain = {
+static struct cisp_lite_dgain cfg_dgain = {
     .enabled = 0,
     .gain = 0x100
 };
-static const struct cisp_lite_lsc cfg_lsc = {
+static struct cisp_lite_lsc cfg_lsc = {
     .enabled = 0,
     .grid_width = (4096 + 8) / 16,
     .grid_height = (4096 + 6) / 12,
@@ -1326,19 +1326,19 @@ static const struct cisp_lite_lsc cfg_lsc = {
         256,256,256,256,256,256,256,256,256,256,256,256,256,256,256,256
     }
 };
-static const struct cisp_lite_demosaic cfg_demosaic = {
+static struct cisp_lite_demosaic cfg_demosaic = {
     .enabled = 1
 };
-static const struct cisp_lite_wb cfg_wb = {
+static struct cisp_lite_wb cfg_wb = {
     .enabled = 0,
     .gain = {363,0x100,363}
 };
-static const struct cisp_lite_ccm cfg_ccm = {
+static struct cisp_lite_ccm cfg_ccm = {
     .enabled = 0,
     .matrix = {416,-160,0,-48,336,-32,16,-192,432},
     .offset = {0, 0, 0}
 };
-static const struct cisp_lite_gamma cfg_gamma = {
+static struct cisp_lite_gamma cfg_gamma = {
     .enabled = 0,
     .lut_table = {
         0,2,4,6,7,9,11,12,14,15,17,18,19,21,22,24,25,26,27,29,30,31,33,34,35,36,38,39,40,41,42,44,45,46,47,48,49,51,52,53,54,55,56,57,58,60,61,62,63,64,65,66,67,68,69,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,151,152,153,154,155,156,157,158,159,160,161,162,162,163,164,165,166,167,168,169,170,171,172,172,173,174,175,176,177,178,179,180,180,181,182,183,184,185,186,187,188,188,189,190,191,192,193,194,195,196,196,197,198,199,200,201,202,203,203,204,205,206,207,208,209,209,210,211,212,213,214,215,216,216,217,218,219,220,221,222,222,223,224,225,226,227,228,228,229,230,231,232,233,233,234,235,236,237,238,239,239,240,241,242,243,244,244,245,246,247,248,249,249,250,251,252,253,254,255,
@@ -1346,25 +1346,25 @@ static const struct cisp_lite_gamma cfg_gamma = {
         0,2,4,6,7,9,11,12,14,15,17,18,19,21,22,24,25,26,27,29,30,31,33,34,35,36,38,39,40,41,42,44,45,46,47,48,49,51,52,53,54,55,56,57,58,60,61,62,63,64,65,66,67,68,69,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,151,152,153,154,155,156,157,158,159,160,161,162,162,163,164,165,166,167,168,169,170,171,172,172,173,174,175,176,177,178,179,180,180,181,182,183,184,185,186,187,188,188,189,190,191,192,193,194,195,196,196,197,198,199,200,201,202,203,203,204,205,206,207,208,209,209,210,211,212,213,214,215,216,216,217,218,219,220,221,222,222,223,224,225,226,227,228,228,229,230,231,232,233,233,234,235,236,237,238,239,239,240,241,242,243,244,244,245,246,247,248,249,249,250,251,252,253,254,255
     }
 };
-static const struct cisp_lite_csc cfg_csc = {
+static struct cisp_lite_csc cfg_csc = {
     .enabled = 1
 };
-static const struct cisp_lite_yuvnr cfg_yuvnr = {
+static struct cisp_lite_yuvnr cfg_yuvnr = {
     .enabled = 0,
     .space_kernel = {28,29,29,30,29,29,28,29,30,30,30,30,30,29,29,30,31,31,31,30,29,30,30,31,31,31,30,30,29,30,31,31,31,30,29,29,30,30,30,30,30,29,28,29,29,30,29,29,28},
     .color_curve_x = {6,12,18,24,30,36,42,48,54},
     .color_curve_y = {25,20,16,12,8,5,3,1,1},
     .cnr_nr_level = 4
 };
-static const struct cisp_lite_ee cfg_ee = {
+static struct cisp_lite_ee cfg_ee = {
     .enabled = 0,
     .strength = 30
 };
-static const struct cisp_lite_stat_ae_cfg cfg_stat_ae = {
+static struct cisp_lite_stat_ae_cfg cfg_stat_ae = {
     .enabled = 1,
     .rect = {0, 0, 4096, 4096}
 };
-static const struct cisp_lite_stat_awb_cfg cfg_stat_awb = {
+static struct cisp_lite_stat_awb_cfg cfg_stat_awb = {
     .enabled = 1,
     .rect = {0, 0, 4096, 4096},
     .min_val = {0, 0, 0},
@@ -2066,13 +2066,47 @@ static void isp_stop_stream(struct isp_state *isp)
 {
     isp_disable_global_interrupt(isp);
     isp_disable_interrupt(isp, 1<<0);
+
+    //save current cfg
+    isp_get_dpc(isp, &cfg_dpc);
+    isp_get_blc(isp, &cfg_blc);
+    isp_get_bnr(isp, &cfg_bnr);
+    isp_get_dgain(isp, &cfg_dgain);
+    isp_get_lsc(isp, &cfg_lsc);
+    isp_get_demosaic(isp, &cfg_demosaic);
+    isp_get_wb(isp, &cfg_wb);
+    isp_get_ccm(isp, &cfg_ccm);
+    isp_get_gamma(isp, &cfg_gamma);
+    isp_get_csc(isp, &cfg_csc);
+    isp_get_yuvnr(isp, &cfg_yuvnr);
+    isp_get_ee(isp, &cfg_ee);
+    isp_get_stat_ae_cfg(isp, &cfg_stat_ae);
+    isp_get_stat_awb_cfg(isp, &cfg_stat_awb);
+
+    // reset
     if (isp->rst_gpio) {
         gpiod_set_value_cansleep(isp->rst_gpio, 1);
         gpiod_set_value_cansleep(isp->rst_gpio, 0);
         udelay(1);
     }
     isp->streaming = false;
-    isp_hw_init_default(isp); // init default after hw reset
+
+    //restore current cfg
+    isp_enable_auto_restart(isp, 1);
+    isp_set_dpc(isp, &cfg_dpc);
+    isp_set_blc(isp, &cfg_blc);
+    isp_set_bnr(isp, &cfg_bnr);
+    isp_set_dgain(isp, &cfg_dgain);
+    isp_set_lsc(isp, &cfg_lsc);
+    isp_set_demosaic(isp, &cfg_demosaic);
+    isp_set_wb(isp, &cfg_wb);
+    isp_set_ccm(isp, &cfg_ccm);
+    isp_set_gamma(isp, &cfg_gamma);
+    isp_set_csc(isp, &cfg_csc);
+    isp_set_yuvnr(isp, &cfg_yuvnr);
+    isp_set_ee(isp, &cfg_ee);
+    isp_set_stat_ae_cfg(isp, &cfg_stat_ae);
+    isp_set_stat_awb_cfg(isp, &cfg_stat_awb);
 }
 
 // static void isp_queue_event_frame_sync(struct isp_state *isp, u32 frame_seq)
