@@ -26,6 +26,9 @@
     insmod /lib/modules/al5e.ko
     insmod /lib/modules/al5d.ko
 
+## 动态卸载dtbo+bitstream
+    rmdir /configfs/device-tree/overlays/full
+
 ## enable debug
     echo 0xf > /sys/class/video4linux/video0/dev_debug
     echo 0xf > /sys/class/video4linux/video1/dev_debug
@@ -57,29 +60,31 @@
 ## isp-pipe-RAW10-YUYV-1080P
     media-ctl -d /dev/media1 --print-topology
     media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":0[fmt:SGRBG10_1X10/3840x2160 field:none]'
-    media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":1[fmt:UYVY8_1X16/1920x1080 field:none]'
-    media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":2[fmt:UYVY8_1X16/1920x1080 field:none]'
+    media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":1[fmt:UYVY8_1X16/3840x2160 field:none]'
+    media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":2[fmt:UYVY8_1X16/3840x2160 field:none]'
     v4l2-ctl -d /dev/video1 -c low_latency_controls=2
     v4l2-ctl -d /dev/video2 -c low_latency_controls=2
     v4l2-ctl -d /dev/video3 -c low_latency_controls=2
     
     v4l2-ctl -d /dev/video4 --set-fmt-meta CISP --stream-mmap=3 --stream-poll --stream-loop --stream-to=camera.stat &
-    v4l2-ctl -d /dev/video1 --set-fmt-video=width=1920,height=1080,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera1.yuyv &
-    v4l2-ctl -d /dev/video2 --set-fmt-video=width=1920,height=1080,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera2.yuyv &
+    v4l2-ctl -d /dev/video1 --set-fmt-video=width=3840,height=2160,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera1.yuyv &
+    v4l2-ctl -d /dev/video2 --set-fmt-video=width=3840,height=2160,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera2.yuyv &
     v4l2-ctl -d /dev/video3 --set-fmt-video-out=width=3840,height=2160,pixelformat=XY10,bytesperline=5120 --stream-out-mmap=3 --stream-poll --stream-from=camera.raw10
 
 ## libcamera
     export LIBCAMERA_IPA_MODULE_PATH=/usr/lib/libcamera
     export LIBCAMERA_IPA_PROXY_PATH=/usr/libexec/libcamera
     export LIBCAMERA_IPA_CONFIG_PATH=/usr/share/libcamera/ipa
-    export LIBCAMERA_LOG_LEVELS=*:WARN
+    export LIBCAMERA_LOG_LEVELS=*:INFO
     cam -l
-    cam -c 1 -s width=1920,height=1080,pixelformat=YUYV,role=video,colorspace=rec709 --capture=10 --file
+    cam -c 1 -s width=3840,height=2160,pixelformat=YUYV,role=video,colorspace=rec709 --capture=10 --file
 
-## libcamera-app
+## rpicam-apps
     modetest -D fd4a0000.display -w 40:alpha:0
-    libcamera-hello -t 0 
-    libcamera-still --mode 3840:2160:10:P --width 1920 --height 1080 -r -o image.jpg
+    rpicam-hello -t 0 
+    rpicam-hello -t 0 --viewfinder-mode 3840:2160:10:P
+    rpicam-still --mode 3840:2160:10:P --width 1920 --height 1080 -r -o image.jpg
+    rpicam-still --mode 1920:1080:10:P --width 1920 --height 1080 -r -o image.jpg
 
 ## gstreamer
     media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":1[fmt:VYYUYY8_1X24/1920x1080 field:none]'
@@ -88,4 +93,5 @@
 
 
 ## TODO
-
+    格式自动配置bug (先配vyyuyy，直接rpicam-hello会报错)
+    libcamera关于格式转换代码还需通用化
