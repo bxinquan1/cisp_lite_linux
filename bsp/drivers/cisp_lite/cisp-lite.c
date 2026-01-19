@@ -827,12 +827,14 @@ static int isp_set_lsc (struct isp_state *isp, const struct cisp_lite_lsc *lsc)
         lsc->grid_width, lsc->grid_height,
         lsc->grid_width_mul, lsc->grid_width_rshift,
         lsc->grid_height_mul, lsc->grid_height_rshift);
-    for (i = 0; i < ARRAY_SIZE(lsc->grid_gain_table) / 16; i ++) {
-        dev_info(isp->dev, "LSC grid_gain_table %u [%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u]", i * 16,
-                lsc->grid_gain_table[i*16 + 0],  lsc->grid_gain_table[i*16 + 1],  lsc->grid_gain_table[i*16 + 2],  lsc->grid_gain_table[i*16 + 3], 
-                lsc->grid_gain_table[i*16 + 4],  lsc->grid_gain_table[i*16 + 5],  lsc->grid_gain_table[i*16 + 6],  lsc->grid_gain_table[i*16 + 7], 
-                lsc->grid_gain_table[i*16 + 8],  lsc->grid_gain_table[i*16 + 9],  lsc->grid_gain_table[i*16 + 10], lsc->grid_gain_table[i*16 + 11], 
-                lsc->grid_gain_table[i*16 + 12], lsc->grid_gain_table[i*16 + 13], lsc->grid_gain_table[i*16 + 14], lsc->grid_gain_table[i*16 + 15]);
+    if (lsc->enabled) {
+        for (i = 0; i < ARRAY_SIZE(lsc->grid_gain_table) / 16; i ++) {
+            dev_info(isp->dev, "LSC grid_gain_table %u [%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u]", i * 16,
+                    lsc->grid_gain_table[i*16 + 0],  lsc->grid_gain_table[i*16 + 1],  lsc->grid_gain_table[i*16 + 2],  lsc->grid_gain_table[i*16 + 3], 
+                    lsc->grid_gain_table[i*16 + 4],  lsc->grid_gain_table[i*16 + 5],  lsc->grid_gain_table[i*16 + 6],  lsc->grid_gain_table[i*16 + 7], 
+                    lsc->grid_gain_table[i*16 + 8],  lsc->grid_gain_table[i*16 + 9],  lsc->grid_gain_table[i*16 + 10], lsc->grid_gain_table[i*16 + 11], 
+                    lsc->grid_gain_table[i*16 + 12], lsc->grid_gain_table[i*16 + 13], lsc->grid_gain_table[i*16 + 14], lsc->grid_gain_table[i*16 + 15]);
+        }
     }
     return 0;
 }
@@ -943,12 +945,14 @@ static int isp_set_gamma(struct isp_state *isp, const struct cisp_lite_gamma *ga
         isp_write8(isp, XCISP_LITE_CTRL_ADDR_GAMMA_LUT_TABLE_BASE + i, gamma->lut_table[i]);
     }
     dev_info(isp->dev, "Gamma %s", gamma->enabled ? "enable" : "disable");
-    for (i = 0; i < ARRAY_SIZE(gamma->lut_table) / 16; i ++) {
-        dev_info(isp->dev, "Gamma %u [%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u]", i * 16,
-                gamma->lut_table[i*16 + 0], gamma->lut_table[i*16 + 1], gamma->lut_table[i*16 + 2], gamma->lut_table[i*16 + 3], 
-                gamma->lut_table[i*16 + 4], gamma->lut_table[i*16 + 5], gamma->lut_table[i*16 + 6], gamma->lut_table[i*16 + 7], 
-                gamma->lut_table[i*16 + 8], gamma->lut_table[i*16 + 9], gamma->lut_table[i*16 + 10], gamma->lut_table[i*16 + 11], 
-                gamma->lut_table[i*16 + 12], gamma->lut_table[i*16 + 13], gamma->lut_table[i*16 + 14], gamma->lut_table[i*16 + 15]);
+    if (gamma->enabled) {
+        for (i = 0; i < ARRAY_SIZE(gamma->lut_table) / 16; i ++) {
+            dev_info(isp->dev, "Gamma %u [%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u]", i * 16,
+                    gamma->lut_table[i*16 + 0], gamma->lut_table[i*16 + 1], gamma->lut_table[i*16 + 2], gamma->lut_table[i*16 + 3], 
+                    gamma->lut_table[i*16 + 4], gamma->lut_table[i*16 + 5], gamma->lut_table[i*16 + 6], gamma->lut_table[i*16 + 7], 
+                    gamma->lut_table[i*16 + 8], gamma->lut_table[i*16 + 9], gamma->lut_table[i*16 + 10], gamma->lut_table[i*16 + 11], 
+                    gamma->lut_table[i*16 + 12], gamma->lut_table[i*16 + 13], gamma->lut_table[i*16 + 14], gamma->lut_table[i*16 + 15]);
+        }
     }
     return 0;
 }
@@ -1667,7 +1671,7 @@ static int isp_config_init_ctrl_handler(struct isp_state *isp)
         ctrl_template.name = custom_ctrls[i].name;
         ctrl_template.id = custom_ctrls[i].id;
         ctrl_template.dims[0] = custom_ctrls[i].size;
-        ctrl_template.flags = custom_ctrls[i].flags | V4L2_CTRL_FLAG_EXECUTE_ON_WRITE; // XXX force update on write
+        ctrl_template.flags = custom_ctrls[i].flags; //XXX | V4L2_CTRL_FLAG_EXECUTE_ON_WRITE;
         v4l2_ctrl_new_custom(ctrl_handler, &ctrl_template, NULL);
     }
 
@@ -1978,8 +1982,8 @@ static int isp_start_stream(struct isp_state *isp)
     u8  dscale_h = 0, dscale_v = 0;
     u8  dscale_h_1 = 0, dscale_v_1 = 0;
 
-    dev_info(isp->dev, "in %08x %u x %u, out %08x %u x %u, out_1 %08x %u x %u",
-            in_code, in_width, in_height,
+    dev_info(isp->dev, "in %08x(bayer %u) %u x %u, out %08x %u x %u, out_1 %08x %u x %u",
+            in_code, in_bayer, in_width, in_height,
             out_code, out_width, out_height,
             out_code_1, out_width_1, out_height_1);
 

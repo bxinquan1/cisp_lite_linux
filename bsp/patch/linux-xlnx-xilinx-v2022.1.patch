@@ -6917,7 +6917,7 @@ index 30fcc83df..c628d54c6 100644
 +# end of Kernel Testing and Coverage
 +# end of Kernel hacking
 diff --git a/linux-xlnx-xilinx-v2022.1/drivers/media/platform/xilinx/xilinx-dma.c b/linux-xlnx-xilinx-v2022.1/drivers/media/platform/xilinx/xilinx-dma.c
-index b72d22b25..e8cc1c2dd 100644
+index b72d22b25..57258fbbe 100644
 --- a/linux-xlnx-xilinx-v2022.1/drivers/media/platform/xilinx/xilinx-dma.c
 +++ b/linux-xlnx-xilinx-v2022.1/drivers/media/platform/xilinx/xilinx-dma.c
 @@ -271,7 +271,7 @@ static void xvip_dma_complete(void *param)
@@ -7117,6 +7117,15 @@ index b72d22b25..e8cc1c2dd 100644
  
  	return 0;
  }
+@@ -1372,7 +1452,7 @@ int xvip_dma_init(struct xvip_composite_device *xdev, struct xvip_dma *dma,
+ 	dma->video.release = video_device_release_empty;
+ 	dma->video.ioctl_ops = &xvip_dma_ioctl_ops;
+ 	dma->video.lock = &dma->lock;
+-	dma->video.device_caps = V4L2_CAP_STREAMING;
++	dma->video.device_caps = V4L2_CAP_STREAMING | V4L2_CAP_IO_MC;
+ 	switch (dma->format.type) {
+ 	case V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE:
+ 		dma->video.device_caps |= V4L2_CAP_VIDEO_CAPTURE_MPLANE;
 diff --git a/linux-xlnx-xilinx-v2022.1/drivers/staging/Kconfig b/linux-xlnx-xilinx-v2022.1/drivers/staging/Kconfig
 index 1f3f32e4c..70b9b3beb 100644
 --- a/linux-xlnx-xilinx-v2022.1/drivers/staging/Kconfig
