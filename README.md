@@ -1,4 +1,33 @@
+# 项目简介
+    CISP-Lite是基于C++/HLS实现的轻量级图像信号处理器ISP,设计最高支持4K60FPS,目前在KV260(xck26,类zynqmp5ev)已实现4K30FPS
+    CISP-Lite-Linux是为了在linux支持CISP-Lite的软件栈,包括驱动(v4l2),中间件(libcamera),应用层(rpicam-apps,ctt,gstreamer)
 
+# CISP-Lite
+    使用C++/HLS语言设计,支持Xilinx系统FPGA,支持软件动态配置分辨率,Bayer格式,图像处理模块参数等
+    -> DPC -> BLC -> BNR -> DGAIN -> LSC -> DEMOSAIC -> WB -> CCM -> GAMMA -> CSC -> YNR/CNR -> EE -> YUV2RGB -> CROP -> DSCALE -> 444TO422 ->
+                                         |           |                                             |
+                                         v           v                                             |
+                                       STAT_AE   STAT_AWB                                          -> YUV2RGB -> CROP -> DSCALE -> 444TO422 ->
+
+
+# CISP-Lite-FPGA
+    基于Kria KV260开发板设计实现的ISP演示硬件系统,使用了mipi-rx,cisp-lite IP核
+
+# CISP-Lite-Linux
+    CISP-Lite在Linux上的相机软件栈
+    驱动层
+        cisp-lite : CISP-Lite IP驱动
+        mipi-rx-to-video : MipiRX IP驱动
+        ar1335 : AR1335 CMOS Sensor驱动
+    libcamera
+        开源Linux/Android相机软件栈,目前支持树莓派(bcm2835-vc4),Mali-C55,rk平台
+        本版本是基于树莓派vc4平台魔改支持cisp-lite, 这样树莓派上层软件均可运行在cisp-lite上
+        CTT树莓派isp-tuning-tool同样适用于cisp-lite, 部分特性没有完全支持
+        包括cam,rpicam-apps,gstreamer等同样适用于cisp-lite
+    rpicam-apps
+        树莓派camera工具集,由于该工具集基于libcamera实现,固同样适用于本平台
+
+# 调试命令
 ## u-boot启动linux环境
     gpio clear 38
     gpio set 38
