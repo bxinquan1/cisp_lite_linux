@@ -1,6 +1,6 @@
 # 项目简介
-    CISP-Lite是基于C++/HLS实现的轻量级图像信号处理器ISP,设计最高支持4K60FPS,目前在KV260(xck26,类zynqmp5ev)已实现4K30FPS
-    CISP-Lite-Linux是为了在linux支持CISP-Lite的软件栈,包括驱动(v4l2),中间件(libcamera),应用层(rpicam-apps,ctt,gstreamer)
+    CISP-Lite是基于C++/HLS实现的轻量级图像信号处理器ISP,设计最高支持4K60FPS,在KV260(xck26,类zynqmp5ev)上已实现4K30FPS
+    CISP-Lite-Linux是为了在linux系统上支持CISP-Lite的软件栈,包括驱动(v4l2),中间件(libcamera),应用层(rpicam-apps,ctt,gstreamer)
 
 # CISP-Lite
     使用C++/HLS语言设计,支持Xilinx系统FPGA,支持软件动态配置分辨率,Bayer格式,图像处理模块参数等
@@ -20,10 +20,10 @@
         mipi-rx-to-video : MipiRX IP驱动
         ar1335 : AR1335 CMOS Sensor驱动
     libcamera
-        开源Linux/Android相机软件栈,目前支持树莓派(bcm2835-vc4),Mali-C55,rk平台
-        本版本是基于树莓派vc4平台魔改支持cisp-lite, 这样树莓派上层软件均可运行在cisp-lite上
-        CTT树莓派isp-tuning-tool同样适用于cisp-lite, 部分特性没有完全支持
-        包括cam,rpicam-apps,gstreamer等同样适用于cisp-lite
+        开源Linux/Android相机软件栈, 目前支持树莓派,Mali-C55,rk,nxp等平台
+        此版本是基于树莓派vc4平台魔改支持cisp-lite, 这样树莓派系统camera软件均可用于cisp-lite
+        CTT是树莓派camera-tuning-tool, 同样适用于cisp-lite, 但由于部分处理算法不同, 部分特性不被支持
+        包括cam,rpicam-apps,gstreamer等工具适用于cisp-lite
     rpicam-apps
         树莓派camera工具集,由于该工具集基于libcamera实现,固同样适用于本平台
 
@@ -73,7 +73,7 @@
     echo 1 > /sys/module/videobuf2_v4l2/parameters/debug
 
 
-## xilinx-camif-ias1-RAW10
+## 测试sensor/mipirx
     media-ctl --device /dev/media0 --print-topology
     media-ctl --set-v4l2 '"ar1335 3-0036":0[fmt:SGRBG10_1X10/3840x2160 field:none]'
     media-ctl --set-v4l2 '"a0020000.mipi_rx_to_video":0[fmt:SGRBG10_1X10/3840x2160 field:none]'
@@ -86,7 +86,7 @@
     v4l2-ctl -d /dev/video0 -C exposure,analogue_gain
     v4l2-ctl -d /dev/video0 --set-fmt-video=width=3840,height=2160,pixelformat=XY10,bytesperline=5120 --stream-mmap=3 --stream-skip=30 --stream-count=60 --stream-poll --stream-to=camera.raw10
 
-## isp-pipe-RAW10-YUYV-1080P
+## 测试isp-pipeline
     media-ctl -d /dev/media1 --print-topology
     media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":0[fmt:SGRBG10_1X10/3840x2160 field:none]'
     media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":1[fmt:UYVY8_1X16/3840x2160 field:none]'
@@ -100,7 +100,7 @@
     v4l2-ctl -d /dev/video2 --set-fmt-video=width=3840,height=2160,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera2.yuyv &
     v4l2-ctl -d /dev/video3 --set-fmt-video-out=width=3840,height=2160,pixelformat=XY10,bytesperline=5120 --stream-out-mmap=3 --stream-poll --stream-from=camera.raw10
 
-## libcamera
+## 测试libcamera
     export LIBCAMERA_IPA_MODULE_PATH=/usr/lib/libcamera
     export LIBCAMERA_IPA_PROXY_PATH=/usr/libexec/libcamera
     export LIBCAMERA_IPA_CONFIG_PATH=/usr/share/libcamera/ipa
@@ -108,14 +108,14 @@
     cam -l
     cam -c 1 -s width=3840,height=2160,pixelformat=YUYV,role=video,colorspace=rec709 --capture=10 --file
 
-## rpicam-apps
+## 测试rpicam-apps
     modetest -D fd4a0000.display -w 40:alpha:0
     rpicam-hello -t 0 
     rpicam-hello -t 0 --viewfinder-mode 3840:2160:10:P
     rpicam-still --mode 3840:2160:10:P --width 1920 --height 1080 -r -o image.jpg
     rpicam-still --mode 1920:1080:10:P --width 1920 --height 1080 -r -o image.jpg
 
-## gstreamer
+## 测试gstreamer
     media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":1[fmt:VYYUYY8_1X24/1920x1080 field:none]'
     media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":2[fmt:VYYUYY8_1X24/1920x1080 field:none]'
     gst-launch-1.0 libcamerasrc camera-name="/base/axi/i2c@a0000000/camera@36" ! video/x-raw,format=NV12,width=1920,height=1080 ! omxh264enc target-bitrate=4000 ! h264parse config-interval=-1 ! mpegtsmux ! filesink location=test.mp4
