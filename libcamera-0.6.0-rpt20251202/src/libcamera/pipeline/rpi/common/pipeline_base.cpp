@@ -363,11 +363,6 @@ V4L2DeviceFormat PipelineHandlerBase::toV4L2DeviceFormat(const V4L2VideoDevice *
 	deviceFormat.size = stream->size;
 	deviceFormat.planes[0].bpl = stream->stride;
 	deviceFormat.colorSpace = stream->colorSpace;
-	if (deviceFormat.fourcc == V4L2_PIX_FMT_XY10) { //by bxq
-		deviceFormat.planesCount = 1;
-		deviceFormat.planes[0].bpl = (((deviceFormat.size.width + 2) / 3 * 4) + 255) / 256 * 256;
-		deviceFormat.planes[0].size = deviceFormat.planes[0].bpl * deviceFormat.size.height;
-	}
 
 	return deviceFormat;
 }
@@ -383,7 +378,7 @@ V4L2DeviceFormat PipelineHandlerBase::toV4L2DeviceFormat(const V4L2VideoDevice *
 	deviceFormat.fourcc = dev->toV4L2PixelFormat(pix);
 	deviceFormat.size = format.size;
 	deviceFormat.colorSpace = format.colorSpace;
-	if (deviceFormat.fourcc == V4L2_PIX_FMT_XY10) { //by bxq
+	if (deviceFormat.fourcc == V4L2_PIX_FMT_XY10) { //FIXME by bxq to fix gstreamer h264
 		deviceFormat.planesCount = 1;
 		deviceFormat.planes[0].bpl = (((deviceFormat.size.width + 2) / 3 * 4) + 255) / 256 * 256;
 		deviceFormat.planes[0].size = deviceFormat.planes[0].bpl * deviceFormat.size.height;
