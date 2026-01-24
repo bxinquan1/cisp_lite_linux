@@ -115,10 +115,10 @@ const CameraSensorProperties *CameraSensorProperties::get(const std::string &sen
 				{ controls::draft::TestPatternModeColorBarsFadeToGray, 3 },
 			},
 			.sensorDelays = {
-				.exposureDelay = 2,
-				.gainDelay = 1,
-				.vblankDelay = 2,
-				.hblankDelay = 2
+				.exposureDelay = 1,
+				.gainDelay = 0,
+				.vblankDelay = 1,
+				.hblankDelay = 1
 			},
 		} },
 		{ "gc05a2", {
