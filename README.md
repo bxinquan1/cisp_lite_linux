@@ -14,6 +14,8 @@
 # CISP-Lite-FPGA
     基于Kria KV260开发板设计实现的ISP演示硬件系统,使用了mipi-rx,cisp-lite IP核
 
+![ZynqMP Hardware Diagram](doc/zynqmp_hw_diag.png)
+
 # CISP-Lite-Linux
     CISP-Lite在Linux上的相机软件栈
     驱动层
