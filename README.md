@@ -2,6 +2,8 @@
     CISP-Lite是基于C++/HLS实现的轻量级图像信号处理器ISP,设计最高支持4K60FPS,在KV260(xck26,类zynqmp5ev)上已实现4K30FPS
     CISP-Lite-Linux是为了在linux系统上支持CISP-Lite的软件栈,包括驱动(v4l2),中间件(libcamera),应用层(rpicam-apps,ctt,gstreamer)
 
+![image](https://gitee.com/bxinquan/cisp_lite_linux/blob/master/doc/camera_sw_diag.png)
+
 # CISP-Lite
     使用C++/HLS语言设计,支持Xilinx系统FPGA,支持软件动态配置分辨率,Bayer格式,图像处理模块参数等
     -> DPC -> BLC -> BNR -> DGAIN -> LSC -> DEMOSAIC -> WB -> CCM -> GAMMA -> CSC -> YNR/CNR -> EE -> YUV2RGB -> CROP -> DSCALE -> 444TO422 ->
