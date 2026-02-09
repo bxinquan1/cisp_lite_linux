@@ -4,6 +4,25 @@
 
 # CISP-Lite
     使用C++/HLS语言设计,支持Xilinx系统FPGA,支持软件动态配置分辨率,Bayer格式,图像处理模块参数等
+    cisp_dpc      - 坏点校正 (5x5领域内8个临近像素均大于或小于当前像素使用中值替换)
+    cisp_blc      - 黑电平校正 (RGGB四通道分别减去配置好的黑电平值)
+    cisp_bnr      - 拜耳降噪 (简化版双边滤波降噪)
+    cisp_dgain    - 数字增益 (直接乘以配置好增益值)
+    cisp_lsc      - 镜头阴影校正 (Mesh网格16x12四通道增益表)
+    cisp_demosaic - 去马赛克 (基于边缘、色度和色差自适应插值)
+    cisp_wb       - 白平衡增益 (RGB三通道乘以配置的增益值)
+    cisp_ccm      - 色彩校正矩阵 (RGB三通道乘以配置的3x3矩阵)
+    cisp_gamma    - Gamma校正 (RGB三通道基于查表的Gamma校正)
+    cisp_csc      - 色彩空间转换 (基于整数优化的RGB2YUV转换公式)
+    cisp_ynr      - Y通道降噪 (7x7双边滤波降噪)
+    cisp_cnr      - UV通道降噪 (可选择的高斯滤波器)
+    cisp_ee       - Y通道边缘增强 (对高频图像信号增强)
+    cisp_stat_ae  - 自动曝光统计 (统计指定区域内4通道像素数,像素值和及直方图)
+    cisp_stat_awb - 自动白平衡统计 (统计指定区域内且像素值在指定范围内的3通道像素数,像素值和)
+    cvip_yuv2rgb     - YUV2RGB色彩空间转换 (基于整数优化的转换公式)
+    cvip_crop        - 图像裁剪 (可配置裁剪区域)
+    cvip_dscale      - 图像缩小 (宽高分别支持1/N倍缩小)
+    cvip_yuv444to422 - YUV444转422（做为v_frmbuf_wr源写到内存NV12,axis_422与axis_420时序相同）
     -> DPC -> BLC -> BNR -> DGAIN -> LSC -> DEMOSAIC -> WB -> CCM -> GAMMA -> CSC -> YNR/CNR -> EE -> YUV2RGB -> CROP -> DSCALE -> 444TO422 ->
                                          |           |                                             |
                                          v           v                                             |
