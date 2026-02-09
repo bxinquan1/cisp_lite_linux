@@ -2,8 +2,6 @@
     CISP-Lite是基于C++/HLS实现的轻量级图像信号处理器ISP,设计最高支持4K60FPS,在KV260(xck26,类zynqmp5ev)上已实现4K30FPS
     CISP-Lite-Linux是为了在linux系统上支持CISP-Lite的软件栈,包括驱动(v4l2),中间件(libcamera),应用层(rpicam-apps,ctt,gstreamer)
 
-![Camera Software Diagram](doc/camera_sw_diag.png)
-
 # CISP-Lite
     使用C++/HLS语言设计,支持Xilinx系统FPGA,支持软件动态配置分辨率,Bayer格式,图像处理模块参数等
     -> DPC -> BLC -> BNR -> DGAIN -> LSC -> DEMOSAIC -> WB -> CCM -> GAMMA -> CSC -> YNR/CNR -> EE -> YUV2RGB -> CROP -> DSCALE -> 444TO422 ->
@@ -11,6 +9,7 @@
                                          v           v                                             |
                                        STAT_AE   STAT_AWB                                          -> YUV2RGB -> CROP -> DSCALE -> 444TO422 ->
 
+![CISP-Lite Diagram](doc/cisp_lite_diag.png)
 
 # CISP-Lite-FPGA
     基于Kria KV260开发板设计实现的ISP演示硬件系统,使用了mipi-rx,cisp-lite IP核
@@ -28,6 +27,8 @@
         包括cam,rpicam-apps,gstreamer等工具适用于cisp-lite
     rpicam-apps
         树莓派camera工具集,由于该工具集基于libcamera实现,固同样适用于本平台
+
+![Camera Software Diagram](doc/camera_sw_diag.png)
 
 # 调试命令
 ## u-boot启动linux环境
