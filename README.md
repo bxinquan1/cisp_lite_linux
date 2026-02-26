@@ -5,7 +5,6 @@ CISP-Lite是基于C++/HLS实现的轻量级图像信号处理器ISP,设计最高
 CISP-Lite-Linux是为了在linux系统上支持CISP-Lite的软件栈,包括驱动(v4l2),中间件(libcamera),应用层(rpicam-apps,ctt,gstreamer)
 
 # CISP-Lite
-
 使用C++/HLS语言设计,支持Xilinx系统FPGA,支持软件动态配置分辨率,Bayer格式,图像处理模块参数等
 
     cisp_dpc      - 坏点校正 (5x5领域内8个临近像素均大于或小于当前像素使用中值替换)
@@ -35,28 +34,23 @@ CISP-Lite-Linux是为了在linux系统上支持CISP-Lite的软件栈,包括驱�
 ![CISP-Lite Diagram](doc/cisp_lite_diag.png)
 
 # CISP-Lite-FPGA
-
 基于Kria KV260开发板设计实现的ISP演示硬件系统,使用了mipi-rx,cisp-lite IP核
 
 ![ZynqMP Hardware Diagram](doc/zynqmp_hw_diag.png)
 
 # CISP-Lite-Linux
-
 CISP-Lite在Linux上的相机软件栈
-
-驱动层:
-cisp-lite : CISP-Lite IP驱动
-mipi-rx-to-video : MipiRX IP驱动
-ar1335 : AR1335 CMOS Sensor驱动
-
-libcamera:
-开源Linux/Android相机软件栈, 目前支持树莓派,Mali-C55,rk,nxp等平台
-此版本是基于树莓派vc4平台魔改支持cisp-lite, 这样树莓派系统camera软件均可用于cisp-lite
-CTT是树莓派camera-tuning-tool, 同样适用于cisp-lite, 但由于部分处理算法不同, 部分特性不被支持
-包括cam,rpicam-apps,gstreamer等工具适用于cisp-lite
-
-rpicam-apps:
-树莓派camera工具集,由于该工具集基于libcamera实现,固同样适用于本平台
+1. 驱动层:
+- cisp-lite : CISP-Lite IP驱动
+- mipi-rx-to-video : MipiRX IP驱动
+- ar1335 : AR1335 CMOS Sensor驱动
+2. libcamera:
+- 开源Linux/Android相机软件栈, 目前支持树莓派,Mali-C55,rk,nxp等平台
+- 此版本是基于树莓派vc4平台魔改支持cisp-lite, 这样树莓派系统camera软件均可用于cisp-lite
+- CTT是树莓派camera-tuning-tool, 同样适用于cisp-lite, 但由于部分处理算法不同, 部分特性不被支持
+- 包括cam,rpicam-apps,gstreamer等工具适用于cisp-lite
+3. rpicam-apps:
+- 树莓派camera工具集,由于该工具集基于libcamera实现,固同样适用于本平台
 
 ![Camera Software Diagram](doc/camera_sw_diag.png)
 
