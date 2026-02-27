@@ -55,6 +55,18 @@ CISP-Lite在Linux上的相机软件栈
 ![Camera Software Diagram](doc/camera_sw_diag.png)
 
 # 调试命令
+
+## 硬件环境
+1. 连接调试串口
+2. AR1335接在IAS1接口上
+3. 连接以太网到局域网内
+4. 连接HDMI显示器
+
+## 软件环境
+1. ubuntu安装tftp和nfs-kernel服务
+2. kv260的uboot需支持eth，且能访问ubuntu的nfs和tftp服务
+3. 拷贝prebuild/*到/tftpboot/zynqmp/目录下
+
 ## u-boot启动linux环境
     gpio clear 38
     gpio set 38
