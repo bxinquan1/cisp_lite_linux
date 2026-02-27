@@ -161,3 +161,5 @@ CISP-Lite在Linux上的相机软件栈
 ## TODO
     格式自动配置bug (先配vyyuyy，直接rpicam-hello会报错)
     测试isp-pipeline GRBG格式3840x2160前两帧异常 而XY10没问题
+
+[![视频演示](doc/demo.png)](https://www.bilibili.com/video/BV1vjADzsEGn)
