@@ -438,10 +438,10 @@ int PipelineHandlerVc4::platformRegister(std::unique_ptr<RPi::CameraData> &camer
 		if (ret)
 			return ret;
 
-		//init convOutSubFmt
+		//XXX by bxq  init convOutSubFmt
 		V4L2SubdeviceFormat convOutSubFmt;
 		data->axis_subsetconv_->getFormat(1, &convOutSubFmt);
-		convOutSubFmt.code = MEDIA_BUS_FMT_Y10_1X10;
+		convOutSubFmt.code = data->sensorFormats_.begin()->first; //sensor first mbus format
 		data->axis_subsetconv_->setFormat(1, &convOutSubFmt);
 	}
 
@@ -630,6 +630,14 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 	V4L2VideoDevice *unicam = unicam_[Unicam::Image].dev();
 	V4L2DeviceFormat unicamFormat;
 
+	{
+		//XXX by bxq  configure capture's subdev formats
+		V4L2SubdeviceFormat snsSubFmt = rpiConfig->sensorFormat_;
+		mipirx_->setFormat(0, &snsSubFmt);
+		mipirx_->setFormat(1, &snsSubFmt);
+		axis_subsetconv_->setFormat(0, &snsSubFmt);
+		axis_subsetconv_->setFormat(1, &snsSubFmt);
+	}
 	/*
 	 * See which streams are requested, and route the user
 	 * StreamConfiguration appropriately.
@@ -642,7 +650,7 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 		unicamFormat =
 			RPi::PipelineHandlerBase::toV4L2DeviceFormat(unicam,
 								     rpiConfig->sensorFormat_,
-								     BayerFormat::Packing::CSI2);
+								     BayerFormat::Packing::None);
 	}
 
 	ret = unicam->setFormat(&unicamFormat);
@@ -741,40 +749,12 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 	}
 
 	{
-		//by bxq configure the formats of all sub-devices in capture&isp 's pipeline
+		//XXX by bxq  configure isp's subdev formats
+		V4L2SubdeviceFormat snsSubFmt = rpiConfig->sensorFormat_;
+		V4L2SubdeviceFormat ispOutSubFmt0, ispOutSubFmt1;
 		V4L2DeviceFormat ispOutDevFmt0, ispOutDevFmt1;
 		isp_[Isp::Output0].dev()->getFormat(&ispOutDevFmt0);
 		isp_[Isp::Output1].dev()->getFormat(&ispOutDevFmt1);
-		V4L2SubdeviceFormat snsSubFmt = rpiConfig->sensorFormat_;
-		V4L2SubdeviceFormat convOutSubFmt;
-		V4L2SubdeviceFormat ispOutSubFmt0;
-		V4L2SubdeviceFormat ispOutSubFmt1;
-
-		//set convOutSubFmt
-		convOutSubFmt = snsSubFmt;
-		switch (snsSubFmt.code) {
-			case MEDIA_BUS_FMT_SRGGB8_1X8:
-			case MEDIA_BUS_FMT_SGRBG8_1X8:
-			case MEDIA_BUS_FMT_SGBRG8_1X8:
-			case MEDIA_BUS_FMT_SBGGR8_1X8:
-				convOutSubFmt.code = MEDIA_BUS_FMT_Y8_1X8;
-				break;
-			case MEDIA_BUS_FMT_SRGGB10_1X10:
-			case MEDIA_BUS_FMT_SGRBG10_1X10:
-			case MEDIA_BUS_FMT_SGBRG10_1X10:
-			case MEDIA_BUS_FMT_SBGGR10_1X10:
-				convOutSubFmt.code = MEDIA_BUS_FMT_Y10_1X10;
-				break;
-			case MEDIA_BUS_FMT_SRGGB12_1X12:
-			case MEDIA_BUS_FMT_SGRBG12_1X12:
-			case MEDIA_BUS_FMT_SGBRG12_1X12:
-			case MEDIA_BUS_FMT_SBGGR12_1X12:
-				convOutSubFmt.code = MEDIA_BUS_FMT_Y12_1X12;
-				break;
-			default:
-				LOG(RPI, Error) << "AXIS subsetconv not support sensor format " << snsSubFmt;
-				return -EINVAL;
-		}
 
 		//set ispOutSubFmt0
 		ispOutSubFmt0.size = ispOutDevFmt0.size;
@@ -816,10 +796,6 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 				return -EINVAL;
 		}
 
-		mipirx_->setFormat(0, &snsSubFmt);
-		mipirx_->setFormat(1, &snsSubFmt);
-		axis_subsetconv_->setFormat(0, &snsSubFmt);
-		axis_subsetconv_->setFormat(1, &convOutSubFmt);
 		cisp_lite_->setFormat(0, &snsSubFmt);
 		cisp_lite_->setFormat(1, &ispOutSubFmt0);
 		cisp_lite_->setFormat(2, &ispOutSubFmt1);

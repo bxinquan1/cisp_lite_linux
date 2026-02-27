@@ -263,6 +263,7 @@ CameraConfiguration::Status RPiCameraConfiguration::validate()
 
 	/* Further fixups on the RAW streams. */
 	for (auto &raw : rawStreams_) {
+		raw.format.fourcc = V4L2PixelFormat(raw.cfg->pixelFormat.fourcc()); //by bxq
 		int ret = raw.dev->tryFormat(&raw.format);
 		if (ret)
 			return Invalid;
@@ -378,10 +379,17 @@ V4L2DeviceFormat PipelineHandlerBase::toV4L2DeviceFormat(const V4L2VideoDevice *
 	deviceFormat.fourcc = dev->toV4L2PixelFormat(pix);
 	deviceFormat.size = format.size;
 	deviceFormat.colorSpace = format.colorSpace;
-	if (deviceFormat.fourcc == V4L2_PIX_FMT_XY10) { //FIXME by bxq to fix gstreamer h264
-		deviceFormat.planesCount = 1;
-		deviceFormat.planes[0].bpl = (((deviceFormat.size.width + 2) / 3 * 4) + 255) / 256 * 256;
-		deviceFormat.planes[0].size = deviceFormat.planes[0].bpl * deviceFormat.size.height;
+	switch (deviceFormat.fourcc) {
+		//FIXME by bxq to fix cam gstreamer h264
+		case V4L2_PIX_FMT_SRGGB10:
+		case V4L2_PIX_FMT_SGRBG10:
+		case V4L2_PIX_FMT_SGBRG10:
+		case V4L2_PIX_FMT_SBGGR10:
+			//XY10 store format
+			deviceFormat.planesCount = 1;
+			deviceFormat.planes[0].bpl = (((deviceFormat.size.width + 2) / 3 * 4) + 255) / 256 * 256;
+			deviceFormat.planes[0].size = deviceFormat.planes[0].bpl * deviceFormat.size.height;
+			break;
 	}
 	return deviceFormat;
 }

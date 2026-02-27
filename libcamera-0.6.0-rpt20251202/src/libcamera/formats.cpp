@@ -671,15 +671,12 @@ const std::map<PixelFormat, PixelFormatInfo> pixelFormatInfo{
 	{ formats::SGRBG10_CSI2P, {
 		.name = "SGRBG10_CSI2P",
 		.format = formats::SGRBG10_CSI2P,
-		//FIXME by bxq .v4l2Formats = { V4L2PixelFormat(V4L2_PIX_FMT_SGRBG10P), },
-		.v4l2Formats = { V4L2PixelFormat(V4L2_PIX_FMT_XY10), },
+		.v4l2Formats = { V4L2PixelFormat(V4L2_PIX_FMT_SGRBG10P), },
 		.bitsPerPixel = 10,
 		.colourEncoding = PixelFormatInfo::ColourEncodingRAW,
 		.packed = true,
-		//FIXME by bxq .pixelsPerGroup = 4,
-		//FIXME by bxq .planes = {{ { 5, 1 }, { 0, 0 }, { 0, 0 } }},
-		.pixelsPerGroup = 3,
-		.planes = {{ { 4, 1 }, { 0, 0 }, { 0, 0 } }},
+		.pixelsPerGroup = 4,
+		.planes = {{ { 5, 1 }, { 0, 0 }, { 0, 0 } }},
 	} },
 	{ formats::SRGGB10_CSI2P, {
 		.name = "SRGGB10_CSI2P",

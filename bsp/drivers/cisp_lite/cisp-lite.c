@@ -2160,10 +2160,11 @@ stream_done:
     return ret;
 }
 
-static const u32 snk_pad_fmts[] = {MEDIA_BUS_FMT_Y12_1X12, MEDIA_BUS_FMT_Y10_1X10, MEDIA_BUS_FMT_Y8_1X8,
+static const u32 snk_pad_fmts[] = {
     MEDIA_BUS_FMT_SRGGB12_1X12, MEDIA_BUS_FMT_SGRBG12_1X12, MEDIA_BUS_FMT_SGBRG12_1X12, MEDIA_BUS_FMT_SBGGR12_1X12,
     MEDIA_BUS_FMT_SRGGB10_1X10, MEDIA_BUS_FMT_SGRBG10_1X10, MEDIA_BUS_FMT_SGBRG10_1X10, MEDIA_BUS_FMT_SBGGR10_1X10,
     MEDIA_BUS_FMT_SRGGB8_1X8,   MEDIA_BUS_FMT_SGRBG8_1X8,   MEDIA_BUS_FMT_SGBRG8_1X8, MEDIA_BUS_FMT_SBGGR8_1X8,
+    // MEDIA_BUS_FMT_Y12_1X12,     MEDIA_BUS_FMT_Y10_1X10,     MEDIA_BUS_FMT_Y8_1X8,
 };
 static const u32 src_pad_fmts[]   = {MEDIA_BUS_FMT_UYVY8_1X16, MEDIA_BUS_FMT_VYYUYY8_1X24, MEDIA_BUS_FMT_RBG888_1X24};
 static const u32 src_pad_fmts_1[] = {MEDIA_BUS_FMT_UYVY8_1X16, MEDIA_BUS_FMT_VYYUYY8_1X24, MEDIA_BUS_FMT_RBG888_1X24};
@@ -2247,27 +2248,40 @@ static int isp_set_format(struct v4l2_subdev *sd, struct v4l2_subdev_state *sd_s
     if (fmt->pad == ISP_PAD_SINK) {
         u32 max_width  = ISP_MAX_WIDTH;
         u32 max_height = ISP_MAX_HEIGHT;
-        switch (fmt->format.code) {
-            case MEDIA_BUS_FMT_SRGGB12_1X12: set_fmt->code = MEDIA_BUS_FMT_Y12_1X12; isp->bayer = 0; break;
-            case MEDIA_BUS_FMT_SGRBG12_1X12: set_fmt->code = MEDIA_BUS_FMT_Y12_1X12; isp->bayer = 1; break;
-            case MEDIA_BUS_FMT_SGBRG12_1X12: set_fmt->code = MEDIA_BUS_FMT_Y12_1X12; isp->bayer = 2; break;
-            case MEDIA_BUS_FMT_SBGGR12_1X12: set_fmt->code = MEDIA_BUS_FMT_Y12_1X12; isp->bayer = 3; break;
-            case MEDIA_BUS_FMT_SRGGB10_1X10: set_fmt->code = MEDIA_BUS_FMT_Y10_1X10; isp->bayer = 0; break;
-            case MEDIA_BUS_FMT_SGRBG10_1X10: set_fmt->code = MEDIA_BUS_FMT_Y10_1X10; isp->bayer = 1; break;
-            case MEDIA_BUS_FMT_SGBRG10_1X10: set_fmt->code = MEDIA_BUS_FMT_Y10_1X10; isp->bayer = 2; break;
-            case MEDIA_BUS_FMT_SBGGR10_1X10: set_fmt->code = MEDIA_BUS_FMT_Y10_1X10; isp->bayer = 3; break;
-            case MEDIA_BUS_FMT_SRGGB8_1X8:   set_fmt->code = MEDIA_BUS_FMT_Y8_1X8;   isp->bayer = 0; break;
-            case MEDIA_BUS_FMT_SGRBG8_1X8:   set_fmt->code = MEDIA_BUS_FMT_Y8_1X8;   isp->bayer = 1; break;
-            case MEDIA_BUS_FMT_SGBRG8_1X8:   set_fmt->code = MEDIA_BUS_FMT_Y8_1X8;   isp->bayer = 2; break;
-            case MEDIA_BUS_FMT_SBGGR8_1X8:   set_fmt->code = MEDIA_BUS_FMT_Y8_1X8;   isp->bayer = 3; break;
-            case MEDIA_BUS_FMT_Y12_1X12: set_fmt->code = MEDIA_BUS_FMT_Y12_1X12;  break;
-            case MEDIA_BUS_FMT_Y10_1X10: set_fmt->code = MEDIA_BUS_FMT_Y10_1X10;  break;
-            case MEDIA_BUS_FMT_Y8_1X8:   set_fmt->code = MEDIA_BUS_FMT_Y8_1X8;  break;
-            default: break;
+        u32 i;
+        for (i = 0; i < ARRAY_SIZE(snk_pad_fmts); i++) {
+            if (fmt->format.code == snk_pad_fmts[i]) {
+                set_fmt->code = fmt->format.code;
+                break;
+            }
         }
         set_fmt->width  = fmt->format.width > max_width ? max_width : (fmt->format.width / 4 * 4);
         set_fmt->height = fmt->format.height > max_height ? max_height : fmt->format.height;
         set_fmt->colorspace = fmt->format.colorspace;
+        switch (fmt->format.code) {
+            case MEDIA_BUS_FMT_SRGGB8_1X8:
+            case MEDIA_BUS_FMT_SRGGB10_1X10:
+            case MEDIA_BUS_FMT_SRGGB12_1X12:
+                isp->bayer = 0;
+                break;
+            case MEDIA_BUS_FMT_SGRBG8_1X8:
+            case MEDIA_BUS_FMT_SGRBG10_1X10:
+            case MEDIA_BUS_FMT_SGRBG12_1X12:
+                isp->bayer = 1;
+                break;
+            case MEDIA_BUS_FMT_SGBRG8_1X8:
+            case MEDIA_BUS_FMT_SGBRG10_1X10:
+            case MEDIA_BUS_FMT_SGBRG12_1X12:
+                isp->bayer = 2;
+                break;
+            case MEDIA_BUS_FMT_SBGGR8_1X8:
+            case MEDIA_BUS_FMT_SBGGR10_1X10:
+            case MEDIA_BUS_FMT_SBGGR12_1X12:
+                isp->bayer = 3;
+                break;
+            default:
+                break;
+        }
     }
     else if (fmt->pad == ISP_PAD_SOURCE) {
         u32 max_width  = isp->pad_format[ISP_PAD_SINK].width;
@@ -2461,7 +2475,7 @@ static int isp_probe(struct platform_device *pdev)
     isp->pads[ISP_PAD_SOURCE_1].flags = MEDIA_PAD_FL_SOURCE;
     isp->pad_format[ISP_PAD_SINK].code = snk_pad_fmts[0];
     isp->pad_format[ISP_PAD_SINK].field = V4L2_FIELD_NONE;
-    isp->pad_format[ISP_PAD_SINK].colorspace = V4L2_COLORSPACE_SRGB;
+    isp->pad_format[ISP_PAD_SINK].colorspace = V4L2_COLORSPACE_RAW;
     isp->pad_format[ISP_PAD_SINK].width = 3840;
     isp->pad_format[ISP_PAD_SINK].height = 2160;
     isp->pad_format[ISP_PAD_SOURCE] = isp->pad_format[ISP_PAD_SINK];

@@ -95,37 +95,35 @@ CISP-Lite在Linux上的相机软件栈
     echo 0xf > /sys/class/video4linux/v4l-subdev1/dev_debug
     echo 0xf > /sys/class/video4linux/v4l-subdev2/dev_debug
     echo 0xf > /sys/class/video4linux/v4l-subdev3/dev_debug
-    echo 0xf > /sys/class/video4linux/v4l-subdev4/dev_debug
-    echo 0xf > /sys/class/video4linux/v4l-subdev5/dev_debug
     echo 1 > /sys/module/videobuf2_v4l2/parameters/debug
 
 
 ## 测试sensor/mipirx
     media-ctl --device /dev/media0 --print-topology
-    media-ctl --set-v4l2 '"ar1335 3-0036":0[fmt:SGRBG10_1X10/3840x2160 field:none]'
-    media-ctl --set-v4l2 '"a0020000.mipi_rx_to_video":0[fmt:SGRBG10_1X10/3840x2160 field:none]'
-    media-ctl --set-v4l2 '"a0020000.mipi_rx_to_video":1[fmt:SGRBG10_1X10/3840x2160 field:none]'
-    media-ctl --set-v4l2 '"axi:camif_ias1_axis_subsetconv":0[fmt:SGRBG10_1X10/3840x2160 field:none]'
-    media-ctl --set-v4l2 '"axi:camif_ias1_axis_subsetconv":1[fmt:Y10_1X10/3840x2160]'
+    media-ctl --set-v4l2 '"ar1335 3-0036":0[fmt:SGRBG10_1X10/1920x1080 field:none]'
+    media-ctl --set-v4l2 '"a0020000.mipi_rx_to_video":0[fmt:SGRBG10_1X10/1920x1080 field:none]'
+    media-ctl --set-v4l2 '"a0020000.mipi_rx_to_video":1[fmt:SGRBG10_1X10/1920x1080 field:none]'
+    media-ctl --set-v4l2 '"axi:camif_ias1_axis_subsetconv":0[fmt:SGRBG10_1X10/1920x1080 field:none]'
+    media-ctl --set-v4l2 '"axi:camif_ias1_axis_subsetconv":1[fmt:SGRBG10_1X10/1920x1080]'
     
     v4l2-ctl -d /dev/video0 -l
     v4l2-ctl -d /dev/video0 -c exposure=3000,analogue_gain=0x2020
     v4l2-ctl -d /dev/video0 -C exposure,analogue_gain
-    v4l2-ctl -d /dev/video0 --set-fmt-video=width=3840,height=2160,pixelformat=XY10,bytesperline=5120 --stream-mmap=3 --stream-skip=30 --stream-count=60 --stream-poll --stream-to=camera.raw10
+    v4l2-ctl -d /dev/video0 --set-fmt-video=width=1920,height=1080,pixelformat=BA10,bytesperline=5120 --stream-mmap=3 --stream-skip=30 --stream-count=10 --stream-poll --stream-to=camera.raw10
 
 ## 测试isp-pipeline
     media-ctl -d /dev/media1 --print-topology
-    media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":0[fmt:SGRBG10_1X10/3840x2160 field:none]'
-    media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":1[fmt:UYVY8_1X16/3840x2160 field:none]'
-    media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":2[fmt:UYVY8_1X16/3840x2160 field:none]'
+    media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":0[fmt:SGRBG10_1X10/1920x1080 field:none]'
+    media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":1[fmt:UYVY8_1X16/1920x1080 field:none]'
+    media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":2[fmt:UYVY8_1X16/1920x1080 field:none]'
     v4l2-ctl -d /dev/video1 -c low_latency_controls=2
     v4l2-ctl -d /dev/video2 -c low_latency_controls=2
     v4l2-ctl -d /dev/video3 -c low_latency_controls=2
     
     v4l2-ctl -d /dev/video4 --set-fmt-meta CISP --stream-mmap=3 --stream-poll --stream-loop --stream-to=camera.stat &
-    v4l2-ctl -d /dev/video1 --set-fmt-video=width=3840,height=2160,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera1.yuyv &
-    v4l2-ctl -d /dev/video2 --set-fmt-video=width=3840,height=2160,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera2.yuyv &
-    v4l2-ctl -d /dev/video3 --set-fmt-video-out=width=3840,height=2160,pixelformat=XY10,bytesperline=5120 --stream-out-mmap=3 --stream-poll --stream-from=camera.raw10
+    v4l2-ctl -d /dev/video1 --set-fmt-video=width=1920,height=1080,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera1.yuyv &
+    v4l2-ctl -d /dev/video2 --set-fmt-video=width=1920,height=1080,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera2.yuyv &
+    v4l2-ctl -d /dev/video3 --set-fmt-video-out=width=1920,height=1080,pixelformat=BA10,bytesperline=5120 --stream-out-mmap=3 --stream-poll --stream-from=camera.raw10
 
 ## 测试libcamera
     export LIBCAMERA_IPA_MODULE_PATH=/usr/lib/libcamera
@@ -150,4 +148,4 @@ CISP-Lite在Linux上的相机软件栈
 
 ## TODO
     格式自动配置bug (先配vyyuyy，直接rpicam-hello会报错)
-    libcamera关于格式转换代码还需通用化
+    测试isp-pipeline GRBG格式3840x2160前两帧异常 而XY10没问题

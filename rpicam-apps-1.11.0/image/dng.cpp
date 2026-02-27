@@ -112,6 +112,19 @@ static void unpack_10bit(uint8_t const *src, StreamInfo const &info, uint16_t *d
 			*dest++ = (ptr[x & 3] << 2) | ((ptr[4] >> ((x & 3) << 1)) & 3);
 	}
 }
+
+static void unpack_16bit(uint8_t const *src, StreamInfo const &info, uint16_t *dest)
+{
+	/* Assume the pixels in memory are already in native byte order */
+	unsigned int w = info.width;
+	for (unsigned int y = 0; y < info.height; y++)
+	{
+		memcpy(dest, src, 2 * w);
+		dest += w;
+		src += info.stride;
+	}
+}
+
 #else
 static void unpack_10bit_xy10(uint8_t *src, StreamInfo const &info, uint16_t *dest)
 {
@@ -146,18 +159,6 @@ static void unpack_12bit(uint8_t const *src, StreamInfo const &info, uint16_t *d
 		}
 		if (x < info.width)
 			*dest++ = (ptr[x & 1] << 4) | ((ptr[2] >> ((x & 1) << 2)) & 15);
-	}
-}
-
-static void unpack_16bit(uint8_t const *src, StreamInfo const &info, uint16_t *dest)
-{
-	/* Assume the pixels in memory are already in native byte order */
-	unsigned int w = info.width;
-	for (unsigned int y = 0; y < info.height; y++)
-	{
-		memcpy(dest, src, 2 * w);
-		dest += w;
-		src += info.stride;
 	}
 }
 
@@ -376,8 +377,10 @@ void dng_save(std::vector<libcamera::Span<uint8_t>> const &mem, StreamInfo const
 			break;
 		}
 	}
-	else
-		unpack_16bit(mem[0].data(), info, &buf[0]);
+	else {
+		unpack_10bit_xy10(mem[0].data(), info, &buf[0]);
+		//by bxq unpack_16bit(mem[0].data(), info, &buf[0]);
+	}
 
 	// We need to fish out some metadata values for the DNG.
 	float black = 4096 * (1 << format.bits) / 65536.0;

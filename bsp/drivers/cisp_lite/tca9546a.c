@@ -7,6 +7,7 @@ static int tca9546a_probe(struct i2c_client *client)
 	int ret;
 
 #define CHANNEL_ID  2
+// #define CHANNEL_ID  4
 	unsigned char data[1] = { CHANNEL_ID };
 	ret = i2c_master_send(client, data, 1);
 	if (ret < 0) {

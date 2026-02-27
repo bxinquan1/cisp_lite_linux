@@ -108,7 +108,7 @@ void Lux::process(StatisticsPtr &stats, Metadata *imageMetadata)
 		status.lux = estimatedLux;
 		status.aperture = currentAperture;
 
-		LOG(RPiLux, Debug) << ": estimated lux " << estimatedLux;
+		LOG(RPiLux, Debug) << ": estimated lux " << estimatedLux << " CurrentY " << currentY;
 		{
 			std::unique_lock<std::mutex> lock(mutex_);
 			status_ = status;
