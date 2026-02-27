@@ -1,0 +1,11 @@
+prefix=/usr
+includedir=${prefix}/include
+libdir=${prefix}/lib
+
+Name: rpicam_app
+Description: rpicam-apps: rpicam_app
+Version: 1.11.0
+Requires.private: libcamera, libexif, libjpeg, libtiff-4, libpng
+Libs: -L${libdir} -lrpicam_app
+Libs.private: /opt/petalinux/2022.1/sysroots/cortexa72-cortexa53-xilinx-linux/usr/lib/libboost_program_options.so.1.77.0 -pthread
+Cflags: -I${includedir}
