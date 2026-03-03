@@ -85,10 +85,10 @@ CISP-Lite在Linux上的相机软件栈
     echo 0 > /sys/class/fpga_manager/fpga0/flags
     mkdir /configfs/device-tree/overlays/full
     echo -n "cisp_lite_kv260_pl.dtbo" > /configfs/device-tree/overlays/full/path
-    insmod /lib/modules/tca9546a.ko
-    insmod /lib/modules/ar1335.ko
-    insmod /lib/modules/mipi-rx-to-video.ko
     insmod /lib/modules/cisp-lite.ko
+    insmod /lib/modules/mipi-rx-to-video.ko
+    insmod /lib/modules/ar1335.ko
+    insmod /lib/modules/imx219.ko
     insmod /lib/modules/dmaproxy.ko
     insmod /lib/modules/allegro.ko
     insmod /lib/modules/al5e.ko
@@ -110,32 +110,58 @@ CISP-Lite在Linux上的相机软件栈
     echo 1 > /sys/module/videobuf2_v4l2/parameters/debug
 
 
-## 测试sensor/mipirx
-    media-ctl --device /dev/media0 --print-topology
-    media-ctl --set-v4l2 '"ar1335 3-0036":0[fmt:SGRBG10_1X10/1920x1080 field:none]'
-    media-ctl --set-v4l2 '"a0020000.mipi_rx_to_video":0[fmt:SGRBG10_1X10/1920x1080 field:none]'
-    media-ctl --set-v4l2 '"a0020000.mipi_rx_to_video":1[fmt:SGRBG10_1X10/1920x1080 field:none]'
-    media-ctl --set-v4l2 '"axi:camif_ias1_axis_subsetconv":0[fmt:SGRBG10_1X10/1920x1080 field:none]'
-    media-ctl --set-v4l2 '"axi:camif_ias1_axis_subsetconv":1[fmt:SGRBG10_1X10/1920x1080]'
-    
+## 测试ar1335/mipirx
+    media-ctl -d /dev/media1 --print-topology
+    media-ctl -d /dev/media1 --set-v4l2 '"ar1335 5-0036":0[fmt:SGRBG10_1X10/1920x1080 field:none]'
+    media-ctl -d /dev/media1 --set-v4l2 '"a0020000.mipi_rx_to_video":0[fmt:SGRBG10_1X10/1920x1080 field:none]'
+    media-ctl -d /dev/media1 --set-v4l2 '"a0020000.mipi_rx_to_video":1[fmt:SGRBG10_1X10/1920x1080 field:none]'
+    media-ctl -d /dev/media1 --set-v4l2 '"axi:camif_ias1_axis_subsetconv":0[fmt:SGRBG10_1X10/1920x1080 field:none]'
+    media-ctl -d /dev/media1 --set-v4l2 '"axi:camif_ias1_axis_subsetconv":1[fmt:SGRBG10_1X10/1920x1080]'
+
     v4l2-ctl -d /dev/video0 -l
     v4l2-ctl -d /dev/video0 -c exposure=3000,analogue_gain=0x2020
     v4l2-ctl -d /dev/video0 -C exposure,analogue_gain
     v4l2-ctl -d /dev/video0 --set-fmt-video=width=1920,height=1080,pixelformat=BA10,bytesperline=5120 --stream-mmap=3 --stream-skip=30 --stream-count=10 --stream-poll --stream-to=camera.raw10
 
-## 测试isp-pipeline
-    media-ctl -d /dev/media1 --print-topology
-    media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":0[fmt:SGRBG10_1X10/1920x1080 field:none]'
-    media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":1[fmt:UYVY8_1X16/1920x1080 field:none]'
-    media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":2[fmt:UYVY8_1X16/1920x1080 field:none]'
-    v4l2-ctl -d /dev/video1 -c low_latency_controls=2
+## 测试ar1335/isp-pipeline
+    media-ctl -d /dev/media0 --print-topology
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":0[fmt:SGRBG10_1X10/1920x1080 field:none]'
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:UYVY8_1X16/1920x1080 field:none]'
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:UYVY8_1X16/1920x1080 field:none]'
     v4l2-ctl -d /dev/video2 -c low_latency_controls=2
     v4l2-ctl -d /dev/video3 -c low_latency_controls=2
-    
-    v4l2-ctl -d /dev/video4 --set-fmt-meta CISP --stream-mmap=3 --stream-poll --stream-loop --stream-to=camera.stat &
-    v4l2-ctl -d /dev/video1 --set-fmt-video=width=1920,height=1080,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera1.yuyv &
-    v4l2-ctl -d /dev/video2 --set-fmt-video=width=1920,height=1080,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera2.yuyv &
-    v4l2-ctl -d /dev/video3 --set-fmt-video-out=width=1920,height=1080,pixelformat=BA10,bytesperline=5120 --stream-out-mmap=3 --stream-poll --stream-from=camera.raw10
+    v4l2-ctl -d /dev/video4 -c low_latency_controls=2
+
+    v4l2-ctl -d /dev/video5 --set-fmt-meta CISP --stream-mmap=3 --stream-poll --stream-loop --stream-to=camera.stat &
+    v4l2-ctl -d /dev/video2 --set-fmt-video=width=1920,height=1080,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera1.yuyv &
+    v4l2-ctl -d /dev/video3 --set-fmt-video=width=1920,height=1080,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera2.yuyv &
+    v4l2-ctl -d /dev/video4 --set-fmt-video-out=width=1920,height=1080,pixelformat=BA10,bytesperline=5120 --stream-out-mmap=3 --stream-poll --stream-from=camera.raw10
+
+## 测试imx219/mipirx
+    media-ctl -d /dev/media2 --print-topology
+    media-ctl -d /dev/media2 --set-v4l2 '"imx219 6-0010":0[fmt:SRGGB10_1X10/3280x2464 field:none]'
+    media-ctl -d /dev/media2 --set-v4l2 '"a0030000.mipi_rx_to_video":0[fmt:SRGGB10_1X10/3280x2464 field:none]'
+    media-ctl -d /dev/media2 --set-v4l2 '"a0030000.mipi_rx_to_video":1[fmt:SRGGB10_1X10/3280x2464 field:none]'
+    media-ctl -d /dev/media2 --set-v4l2 '"axi:camif_rpi_axis_subsetconv":0[fmt:SRGGB10_1X10/3280x2464 field:none]'
+    media-ctl -d /dev/media2 --set-v4l2 '"axi:camif_rpi_axis_subsetconv":1[fmt:SRGGB10_1X10/3280x2464]'
+
+    v4l2-ctl -d /dev/video1 -l
+    v4l2-ctl -d /dev/video1 --set-fmt-video=width=3280,height=2464,pixelformat=RG10,bytesperline=5120 --stream-mmap=3 --stream-skip=30 --stream-count=10 --stream-poll --stream-to=camera.raw10
+
+
+## 测试imx219/isp-pipeline
+    media-ctl -d /dev/media0 --print-topology
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":0[fmt:SRGGB10_1X10/3280x2464 field:none]'
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:UYVY8_1X16/3280x2464 field:none]'
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:UYVY8_1X16/3280x2464 field:none]'
+    v4l2-ctl -d /dev/video2 -c low_latency_controls=2
+    v4l2-ctl -d /dev/video3 -c low_latency_controls=2
+    v4l2-ctl -d /dev/video4 -c low_latency_controls=2
+
+    v4l2-ctl -d /dev/video5 --set-fmt-meta CISP --stream-mmap=3 --stream-poll --stream-loop --stream-to=camera.stat &
+    v4l2-ctl -d /dev/video2 --set-fmt-video=width=3280,height=2464,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera1.yuyv &
+    v4l2-ctl -d /dev/video3 --set-fmt-video=width=3280,height=2464,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera2.yuyv &
+    v4l2-ctl -d /dev/video4 --set-fmt-video-out=width=3280,height=2464,pixelformat=RG10,bytesperline=5120 --stream-out-mmap=3 --stream-poll --stream-from=camera.raw10
 
 ## 测试libcamera
     export LIBCAMERA_IPA_MODULE_PATH=/usr/lib/libcamera
@@ -153,9 +179,13 @@ CISP-Lite在Linux上的相机软件栈
     rpicam-still --mode 1920:1080:10:P --width 1920 --height 1080 -r -o image.jpg
 
 ## 测试gstreamer
-    media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":1[fmt:VYYUYY8_1X24/1920x1080 field:none]'
-    media-ctl -d /dev/media1 --set-v4l2 '"b0010000.cisp_lite":2[fmt:VYYUYY8_1X24/1920x1080 field:none]'
+    media-ctl -d /dev/media1 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/1920x1080 field:none]'
+    media-ctl -d /dev/media1 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/1920x1080 field:none]'
     gst-launch-1.0 libcamerasrc camera-name="/base/axi/i2c@a0000000/camera@36" ! video/x-raw,format=NV12,width=1920,height=1080 ! omxh264enc target-bitrate=4000 ! h264parse config-interval=-1 ! mpegtsmux ! filesink location=test.mp4
+
+    media-ctl -d /dev/media1 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/3280x2464 field:none]'
+    media-ctl -d /dev/media1 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/3280x2464 field:none]'
+    gst-launch-1.0 libcamerasrc camera-name="/base/axi/i2c@a0000000/i2c_switcher@74/i2c@2/camera@10" ! video/x-raw,format=NV12,width=3280,height=2464 ! omxh264enc target-bitrate=4000 ! h264parse config-interval=-1 ! mpegtsmux ! filesink location=test.mp4
 
 
 ## TODO

@@ -194,9 +194,11 @@ bool PipelineHandlerVc4::match(DeviceEnumerator *enumerator)
 	 * of Unicam has registered with media controller, but has not registered
 	 * device nodes due to a sensor subdevice failure.
 	 */
+	const char *vcap_dev[] = {"vcap_mipi_csi2_rx_ias1 output 0", "vcap_mipi_csi2_rx_rpi output 0"};
+	const char *mipi_dev[] = {"a0020000.mipi_rx_to_video", "a0030000.mipi_rx_to_video"};
 	for (unsigned int i = 0; i < numUnicamDevices; i++) {
 		DeviceMatch unicam("xilinx-video");
-		unicam.add("vcap_mipi_csi2_rx_ias1 output 0");
+		unicam.add(vcap_dev[i]);
 		std::shared_ptr<MediaDevice> unicamDevice = acquireMediaDevice(enumerator, unicam);
 
 		if (!unicamDevice) {
@@ -225,7 +227,7 @@ bool PipelineHandlerVc4::match(DeviceEnumerator *enumerator)
 
 			std::unique_ptr<RPi::CameraData> cameraData = std::make_unique<Vc4CameraData>(this);
 			int ret = RPi::PipelineHandlerBase::registerCamera(cameraData,
-									   unicamDevice, "a0020000.mipi_rx_to_video",
+									   unicamDevice, mipi_dev[i],
 									   ispDevice, entity);
 			if (ret)
 				LOG(RPI, Error) << "Failed to register camera "
@@ -368,12 +370,17 @@ int PipelineHandlerVc4::platformRegister(std::unique_ptr<RPi::CameraData> &camer
 
 	MediaEntity *unicamImage = unicam->getEntityByName("vcap_mipi_csi2_rx_ias1 output 0");
 	MediaEntity *unicamMipirx = unicam->getEntityByName("a0020000.mipi_rx_to_video");
+	MediaEntity *unicamAxisConv = unicam->getEntityByName("axi:camif_ias1_axis_subsetconv");
+	if (!unicamImage && !unicamMipirx && !unicamAxisConv) {
+		unicamImage = unicam->getEntityByName("vcap_mipi_csi2_rx_rpi output 0");
+		unicamMipirx = unicam->getEntityByName("a0030000.mipi_rx_to_video");
+		unicamAxisConv = unicam->getEntityByName("axi:camif_rpi_axis_subsetconv");
+	}
 	MediaEntity *ispOutput0 = isp->getEntityByName("isp_pipe_video_dev input 0");
 	MediaEntity *ispCapture1 = isp->getEntityByName("isp_pipe_video_dev output 1");
 	MediaEntity *ispCapture2 = isp->getEntityByName("isp_pipe_video_dev output 2");
 	MediaEntity *ispCapture3 = isp->getEntityByName("cisp-lite_stat");
-	MediaEntity *unicamAxisConv = unicam->getEntityByName("axi:camif_ias1_axis_subsetconv");
-	MediaEntity *ispCispLite = isp->getEntityByName("b0010000.cisp_lite");
+	MediaEntity *ispCispLite = isp->getEntityByName("b0020000.cisp_lite");
 
 	if (!unicamImage || !unicamMipirx || !ispOutput0 || !ispCapture1 || !ispCapture2 || !ispCapture3 || !unicamAxisConv || !ispCispLite)
 		return -ENOENT;
