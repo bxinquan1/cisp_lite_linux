@@ -179,12 +179,12 @@ CISP-Lite在Linux上的相机软件栈
     rpicam-still --mode 1920:1080:10:P --width 1920 --height 1080 -r -o image.jpg
 
 ## 测试gstreamer
-    media-ctl -d /dev/media1 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/1920x1080 field:none]'
-    media-ctl -d /dev/media1 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/1920x1080 field:none]'
-    gst-launch-1.0 libcamerasrc camera-name="/base/axi/i2c@a0000000/camera@36" ! video/x-raw,format=NV12,width=1920,height=1080 ! omxh264enc target-bitrate=4000 ! h264parse config-interval=-1 ! mpegtsmux ! filesink location=test.mp4
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/1920x1080 field:none]'
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/1920x1080 field:none]'
+    gst-launch-1.0 libcamerasrc camera-name="/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36" ! video/x-raw,format=NV12,width=1920,height=1080 ! omxh264enc target-bitrate=4000 ! h264parse config-interval=-1 ! mpegtsmux ! filesink location=test.mp4
 
-    media-ctl -d /dev/media1 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/3280x2464 field:none]'
-    media-ctl -d /dev/media1 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/3280x2464 field:none]'
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/3280x2464 field:none]'
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/3280x2464 field:none]'
     gst-launch-1.0 libcamerasrc camera-name="/base/axi/i2c@a0000000/i2c_switcher@74/i2c@2/camera@10" ! video/x-raw,format=NV12,width=3280,height=2464 ! omxh264enc target-bitrate=4000 ! h264parse config-interval=-1 ! mpegtsmux ! filesink location=test.mp4
 
 
