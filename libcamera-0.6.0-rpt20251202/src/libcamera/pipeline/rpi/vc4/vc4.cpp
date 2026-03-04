@@ -951,7 +951,7 @@ void Vc4CameraData::unicamBufferDequeue(FrameBuffer *buffer)
 		if (!last_time)
 			last_time = curr_time;
 		if (curr_time >= last_time + 1000000LLU) {
-			LOG(RPI, Warning) << "cisp fps " << frame_cnt;
+			LOG(RPI, Warning) << "framebuf writer fps " << frame_cnt;
 			last_time += 1000000LLU;
 			frame_cnt = 0;
 		}
@@ -1008,6 +1008,20 @@ void Vc4CameraData::ispOutputDequeue(FrameBuffer *buffer)
 		params.buffers.stats = index | RPi::MaskStats;
 		params.ipaContext = requestQueue_.front()->sequence();
 		ipa_->processStats(params);
+
+		static uint64_t last_time = 0;
+		static unsigned frame_cnt = 0;
+		struct timespec tp;
+		clock_gettime(CLOCK_MONOTONIC, &tp);
+		uint64_t curr_time = (tp.tv_sec * 1000000ULL + tp.tv_nsec / 1000ULL);
+		frame_cnt ++;
+		if (!last_time)
+			last_time = curr_time;
+		if (curr_time >= last_time + 1000000LLU) {
+			LOG(RPI, Warning) << "cisp_lite stat fps " << frame_cnt;
+			last_time += 1000000LLU;
+			frame_cnt = 0;
+		}
 	} else {
 		/* Any other ISP output can be handed back to the application now. */
 		handleStreamBuffer(buffer, stream);

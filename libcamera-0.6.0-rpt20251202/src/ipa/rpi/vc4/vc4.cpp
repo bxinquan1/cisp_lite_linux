@@ -470,7 +470,7 @@ void IpaVc4::applyGEQ(const struct GeqStatus * /*geqStatus*/, ControlList & /*ct
 void IpaVc4::applyDenoise(const struct DenoiseStatus *denoiseStatus, ControlList &ctrls)
 {
 	using RPiController::DenoiseMode;
-	DenoiseMode mode = static_cast<DenoiseMode>(denoiseStatus->mode);
+	//DenoiseMode mode = static_cast<DenoiseMode>(denoiseStatus->mode);
 	struct cisp_lite_bnr bnr = {
 	    .enabled = 0,
 	    .space_kernel_1 = {25,27,25,27,31,27,25,27,25},
@@ -479,7 +479,7 @@ void IpaVc4::applyDenoise(const struct DenoiseStatus *denoiseStatus, ControlList
 	    .color_curve_y = {25,15,7,3,1,0,0,0,0}
 	};
 
-	bnr.enabled = mode != DenoiseMode::Off;
+	bnr.enabled = 0;//mode != DenoiseMode::Off;
 
 	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&bnr),
 					    sizeof(bnr) });
@@ -492,7 +492,7 @@ void IpaVc4::applyDenoise(const struct DenoiseStatus *denoiseStatus, ControlList
 	    .color_curve_y = {25,20,16,12,8,5,3,1,1},
 	    .cnr_nr_level = 4
 	};
-	yuvnr.enabled = mode != DenoiseMode::Off;
+	yuvnr.enabled = 0;//mode != DenoiseMode::Off;
 	yuvnr.cnr_nr_level = denoiseStatus->strength * 4;
 	ControlValue c2(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&yuvnr),
 					    sizeof(yuvnr) });
@@ -502,7 +502,7 @@ void IpaVc4::applyDenoise(const struct DenoiseStatus *denoiseStatus, ControlList
 void IpaVc4::applySharpen(const struct SharpenStatus *sharpenStatus, ControlList &ctrls)
 {
 	cisp_lite_ee ee;
-	ee.enabled = sharpenStatus->strength >= 0.5;
+	ee.enabled = 0;//sharpenStatus->strength >= 0.5;
 	ee.strength = 16 + 16 * sharpenStatus->strength;//FIXME
 	LOG(IPARPI, Debug) << "Sharpen strength " << sharpenStatus->strength;
 
@@ -569,7 +569,7 @@ void IpaVc4::applyLS(const struct AlscStatus *lsStatus, ControlList &ctrls)
 	uint8_t  grid_height_rshift = best_rshift - 1;
 
 	struct cisp_lite_lsc lsc;
-	lsc.enabled = lsStatus ? 1 : 0;
+	lsc.enabled = 0;//lsStatus ? 1 : 0;
 	lsc.grid_width = grid_width;
 	lsc.grid_height = grid_height;
 	lsc.grid_width_mul = grid_width_mul;
