@@ -104,6 +104,7 @@ CISP-Lite在Linux上的相机软件栈
     echo 0xf > /sys/class/video4linux/video2/dev_debug
     echo 0xf > /sys/class/video4linux/video3/dev_debug
     echo 0xf > /sys/class/video4linux/video4/dev_debug
+    echo 0xf > /sys/class/video4linux/video5/dev_debug
     echo 0xf > /sys/class/video4linux/v4l-subdev0/dev_debug
     echo 0xf > /sys/class/video4linux/v4l-subdev1/dev_debug
     echo 0xf > /sys/class/video4linux/v4l-subdev2/dev_debug
@@ -194,19 +195,17 @@ CISP-Lite在Linux上的相机软件栈
 
 ### 测试rpicam-apps
     modetest -D fd4a0000.display -w 40:alpha:0
-    rpicam-hello -t 0 
-    rpicam-hello -t 0 --viewfinder-mode 3280:2464:10:P
-    rpicam-still --mode 3280:2464:10:P --width 1920 --height 1080 -r -o image.jpg
-    rpicam-still --mode 1920:1080:10:P --width 1920 --height 1080 -r -o image.jpg
+    rpicam-hello -t 0 --vflip --viewfinder-width 1920 --viewfinder-height 1080
+    rpicam-hello -t 0 --vflip --viewfinder-mode 3280:2464:10:P --viewfinder-width 1920 --viewfinder-height 1080
+    rpicam-still --viewfinder-width 1920 --viewfinder-height 1080 --mode 1920:1080:10:P --width 1920 --height 1080 -r -o image.jpg
 
 ### 测试gstreamer
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/3280x2464 field:none]'
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/3280x2464 field:none]'
-    gst-launch-1.0 libcamerasrc camera-name="/base/axi/i2c@a0000000/i2c_switcher@74/i2c@2/camera@10" ! video/x-raw,format=NV12,width=3280,height=2464 ! omxh264enc target-bitrate=4000 ! h264parse config-interval=-1 ! mpegtsmux ! filesink location=test.mp4
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/1920x1080 field:none]'
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/1920x1080 field:none]'
+    gst-launch-1.0 libcamerasrc camera-name="/base/axi/i2c@a0000000/i2c_switcher@74/i2c@2/camera@10" ! video/x-raw,format=NV12,width=1920,height=1080 ! omxh264enc target-bitrate=4000 ! h264parse config-interval=-1 ! mpegtsmux ! filesink location=test.mp4
 
 
 ## TODO
     格式自动配置bug (先配vyyuyy，直接rpicam-hello会报错)
-    测试isp-pipeline GRBG格式3840x2160前两帧异常 而XY10没问题
 
 [![视频演示](doc/demo.png)](https://www.bilibili.com/video/BV1vjADzsEGn)

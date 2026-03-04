@@ -6969,6 +6969,19 @@ index 6a2aac45b..9d34c97bd 100644
  	{
  		.dts_name = "rgb888",
  		.id = XILINX_FRMBUF_FMT_BGR8,
+diff --git a/linux-xlnx-xilinx-v2022.1/drivers/media/i2c/imx219.c b/linux-xlnx-xilinx-v2022.1/drivers/media/i2c/imx219.c
+index e10af3f74..cb92e654d 100644
+--- a/linux-xlnx-xilinx-v2022.1/drivers/media/i2c/imx219.c
++++ b/linux-xlnx-xilinx-v2022.1/drivers/media/i2c/imx219.c
+@@ -55,7 +55,7 @@
+ #define IMX219_VTS_30FPS_640x480	0x06e3
+ #define IMX219_VTS_MAX			0xffff
+ 
+-#define IMX219_VBLANK_MIN		4
++#define IMX219_VBLANK_MIN		40
+ 
+ /*Frame Length Line*/
+ #define IMX219_FLL_MIN			0x08a6
 diff --git a/linux-xlnx-xilinx-v2022.1/drivers/media/platform/xilinx/xilinx-dma.c b/linux-xlnx-xilinx-v2022.1/drivers/media/platform/xilinx/xilinx-dma.c
 index b72d22b25..baab62323 100644
 --- a/linux-xlnx-xilinx-v2022.1/drivers/media/platform/xilinx/xilinx-dma.c
