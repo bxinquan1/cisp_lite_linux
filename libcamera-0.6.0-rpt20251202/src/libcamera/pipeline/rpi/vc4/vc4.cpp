@@ -210,11 +210,23 @@ bool PipelineHandlerVc4::match(DeviceEnumerator *enumerator)
 		isp.add("isp_pipe_video_dev input 0");
 		std::shared_ptr<MediaDevice> ispDevice = acquireMediaDevice(enumerator, isp);
 
+#if 1 //XXX by bxq
+		static std::shared_ptr<MediaDevice> ispDev_; //XXX by bxq, all camera share one isp device
+		if (ispDevice) {
+			ispDev_ = ispDevice;
+		} else if (ispDev_) {
+			LOG(RPI, Warning) << "Unable to acquire ISP instance, using shared isp device";
+			ispDevice = ispDev_;
+		} else {
+			LOG(RPI, Warning) << "Unable to acquire ISP instance";
+			continue;
+		}
+#else
 		if (!ispDevice) {
 			LOG(RPI, Debug) << "Unable to acquire ISP instance";
 			continue;
 		}
-
+#endif
 		/*
 		 * The loop below is used to register multiple cameras behind one or more
 		 * video mux devices that are attached to a particular Unicam instance.
