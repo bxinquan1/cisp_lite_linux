@@ -116,4 +116,8 @@ source "drivers/staging/uartlite-rs485/Kconfig"
 
 source "drivers/staging/xilinx-tsn/Kconfig"
 
+source "drivers/staging/allegro/Kconfig"
+
+source "drivers/staging/cisp_lite/Kconfig"
+
 endif # STAGING
