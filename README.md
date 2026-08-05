@@ -113,6 +113,10 @@ CISP-Lite在Linux上的相机软件栈
 
 ## 测试ar1335,接在IAS1接口
 
+### 设备vcm焦距
+    i2ctransfer -y 5 w2@0x0c 0x02 0x00
+    i2ctransfer -y 5 w3@0x0c 0x00 0x2d 0x00  # code<<6
+
 ### 测试mipirx
     media-ctl -d /dev/media1 --print-topology
     media-ctl -d /dev/media1 --set-v4l2 '"ar1335 5-0036":0[fmt:SGRBG10_1X10/3840x2160 field:none]'
