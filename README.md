@@ -239,6 +239,8 @@ cisp_lite_linux-master/
 | 显示 | HDMI / DP 显示器 |
 | 调试 | 串口（115200） |
 
+***kv260v1开发板没有给AR1335的vcm对焦IC供电，需要飞线TP23到TP32上，否则图像会不对焦模糊***
+
 ### 烧写与运行
 
 1. 下载 [kv260_cisp_lite.wic.zip](https://pan.baidu.com/s/1z74ih8WoCCyACkisCaqyvg?pwd=9evw) 镜像，用 [balenaEtcher](https://etcher.balena.io/) 烧写到 SD 卡  
