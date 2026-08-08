@@ -243,7 +243,7 @@ cisp_lite_linux-master/
 
 ### 烧写与运行
 
-1. 下载 [kv260_cisp_lite.wic.zip](https://pan.baidu.com/s/1z74ih8WoCCyACkisCaqyvg?pwd=9evw) 镜像，用 [balenaEtcher](https://etcher.balena.io/) 烧写到 SD 卡  
+1. 下载 [kv260_cisp_lite.wic.zip](https://pan.baidu.com/s/1s2Y_nSn7zEUZMGZ4CqhTEQ?pwd=45nq) 镜像，用 [balenaEtcher](https://etcher.balena.io/) 烧写到 SD 卡  
 2. 插入SD卡，AR1335接在IAS1上，接好串口与显示器，上电启动  
 3. 系统就绪后执行：
 
@@ -259,7 +259,7 @@ rpicam-hello -t 0
 
 [![视频演示](doc/demo.png)](https://www.bilibili.com/video/BV1vjADzsEGn)
 
-更多进阶命令（Media Graph、抓流、GStreamer 等）见 [`debug_cmd.txt`](debug_cmd.txt)；架构图源文件见 [`doc/diagrams.drawio`](doc/diagrams.drawio)。
+更多进阶命令（Media Graph、抓流、GStreamer 等）见 [`debug_cmd.md`](debug_cmd.md)；架构图源文件见 [`doc/diagrams.drawio`](doc/diagrams.drawio)。
 
 ---
 
