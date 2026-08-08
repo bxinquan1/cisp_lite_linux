@@ -28,7 +28,7 @@
 
 ## 项目简介
 
-**CISP-Lite** 是一套基于 **C++/HLS** 实现的轻量级图像信号处理器（ISP），面向 Xilinx 系 FPGA，支持运行时动态配置分辨率、Bayer 格式与各处理模块参数。设计目标最高 **4K@60FPS**，已在 **Kria KV260（xck26，类 ZynqMP 5EV）** 上验证 **4K@30FPS** 实时通路。
+**[CISP-Lite](https://gitee.com/bxinquan/cisp_lite_fpga)** 是一套基于 **C++/HLS** 实现的轻量级图像信号处理器（ISP），面向 Xilinx 系 FPGA，支持运行时动态配置分辨率、Bayer 格式与各处理模块参数。设计目标最高 **4K@60FPS**，已在 **Kria KV260（xck26，类 ZynqMP 5EV）** 上验证 **4K@30FPS** 实时通路。
 
 **CISP-Lite-Linux（本仓库）** 是面向该 ISP 的 **Linux 相机软件栈**，覆盖驱动、中间件到应用：
 
@@ -45,7 +45,7 @@
 
 ## 特性
 
-本仓库定位为**软件栈**，核心在于生态兼容与工具链可迁移：
+本仓库为**软件栈**，核心在于生态兼容与工具链可迁移：
 
 | 特性 | 说明 |
 |------|------|
@@ -94,13 +94,6 @@ flowchart LR
   DDR --> APP
 ```
 
-| PL 模块 | 数量 | 说明 |
-|---------|------|------|
-| MIPI-RX | **2** | IAS1（AR1335）、RPi CSI（IMX219）各一路 |
-| FrameBuf Writer | **4** | 两路 Sensor RAW + ISP 双通道（CHN0 / CHN1）各一路 |
-| FrameBuf Reader | **1** | 从 DDR 读 RAW 送入 CISP-Lite |
-| CISP-Lite | **1** | ISP 主处理核，双通道 CVIP 输出 |
-
 ### 硬件框图
 
 基于 KV260：双 MIPI-RX 采集 → Frame Buffer 与 DDR 交互 → CISP-Lite 处理 → PS 侧软件栈消费。
@@ -126,15 +119,6 @@ flowchart LR
 | 绿色 | 本项目修改（libcamera 等，对接树莓派生态） |
 | 棕色 | Xilinx 既有视频 IP / 驱动 |
 
-### 软件组件版本
-
-| 组件 | 版本 / 基线 | 说明 |
-|------|-------------|------|
-| Linux | linux-xlnx **xilinx-v2022.1** | 含 BSP 驱动链接与补丁 |
-| libcamera | **0.6.0-rpt20251202** | 树莓派系，适配 `cisp_lite` |
-| rpicam-apps | **1.11.0** | 与上述 libcamera 配套 |
-| 平台 | Kria **KV260** | Zynq UltraScale+ MPSoC |
-
 ### Sensor 支持
 
 | Sensor | 接口 | 典型分辨率 | 说明 |
@@ -146,7 +130,7 @@ flowchart LR
 
 ## CISP-Lite IP
 
-使用 C++/HLS 描述，可综合到 Xilinx FPGA。支持软件动态配置分辨率、Bayer 格式与各模块参数；片上提供 AE / AWB 统计，供 libcamera IPA 做 3A 闭环。
+使用 C++/HLS 描述，可综合到 Xilinx FPGA。支持软件动态配置分辨率、Bayer 格式与各模块参数；片上提供 AE / AWB 统计，供 libcamera IPA 做 2A 闭环。
 
 ### 处理流水线
 
@@ -258,7 +242,7 @@ cisp_lite_linux-master/
 ### 烧写与运行
 
 1. 下载 [kv260_cisp_lite.wic.zip](https://pan.baidu.com/s/1z74ih8WoCCyACkisCaqyvg?pwd=9evw) 镜像，用 [balenaEtcher](https://etcher.balena.io/) 烧写到 SD 卡  
-2. 插入 SD 卡，接好 Sensor、串口与显示器，上电启动  
+2. 插入SD卡，AR1335接在IAS1上，接好串口与显示器，上电启动  
 3. 系统就绪后执行：
 
 ```bash
