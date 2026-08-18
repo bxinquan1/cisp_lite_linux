@@ -44,246 +44,16 @@
 //          bit 0 - ap_done (Read/COR)
 //          bit 1 - ap_ready (Read/COR)
 //          others - reserved
-// 0x0010 : Data signal of bayer
-//          bit 1~0 - bayer[1:0] (Read/Write)
-//          others  - reserved
-// 0x0014 : reserved
-// 0x0018 : Data signal of width
-//          bit 13~0 - width[13:0] (Read/Write)
-//          others   - reserved
-// 0x001c : reserved
-// 0x0020 : Data signal of height
-//          bit 13~0 - height[13:0] (Read/Write)
-//          others   - reserved
-// 0x0024 : reserved
-// 0x0028 : Data signal of enable
-//          bit 31~0 - enable[31:0] (Read/Write)
-// 0x002c : reserved
-// 0x0030 : Data signal of dpc_threshold
-//          bit 11~0 - dpc_threshold[11:0] (Read/Write)
-//          others   - reserved
-// 0x0034 : reserved
-// 0x0090 : Data signal of dgain_gain
-//          bit 11~0 - dgain_gain[11:0] (Read/Write)
-//          others   - reserved
-// 0x0094 : reserved
-// 0x0098 : Data signal of lsc_grid_width
-//          bit 13~0 - lsc_grid_width[13:0] (Read/Write)
-//          others   - reserved
-// 0x009c : reserved
-// 0x00a0 : Data signal of lsc_grid_height
-//          bit 13~0 - lsc_grid_height[13:0] (Read/Write)
-//          others   - reserved
-// 0x00a4 : reserved
-// 0x00a8 : Data signal of lsc_grid_width_mul
-//          bit 15~0 - lsc_grid_width_mul[15:0] (Read/Write)
-//          others   - reserved
-// 0x00ac : reserved
-// 0x00b0 : Data signal of lsc_grid_width_rshift
-//          bit 3~0 - lsc_grid_width_rshift[3:0] (Read/Write)
-//          others  - reserved
-// 0x00b4 : reserved
-// 0x00b8 : Data signal of lsc_grid_height_mul
-//          bit 15~0 - lsc_grid_height_mul[15:0] (Read/Write)
-//          others   - reserved
-// 0x00bc : reserved
-// 0x00c0 : Data signal of lsc_grid_height_rshift
-//          bit 3~0 - lsc_grid_height_rshift[3:0] (Read/Write)
-//          others  - reserved
-// 0x00c4 : reserved
-// 0x0138 : Data signal of ynr_cnr_level
-//          bit 3~0 - ynr_cnr_level[3:0] (Read/Write)
-//          others  - reserved
-// 0x013c : reserved
-// 0x0200 : Data signal of ee_strength
-//          bit 7~0 - ee_strength[7:0] (Read/Write)
-//          others  - reserved
-// 0x0204 : reserved
-// 0x0208 : Data signal of vip_enable
-//          bit 31~0 - vip_enable[31:0] (Read/Write)
-// 0x020c : reserved
-// 0x0218 : Data signal of dscale_h
-//          bit 1~0 - dscale_h[1:0] (Read/Write)
-//          others  - reserved
-// 0x021c : reserved
-// 0x0220 : Data signal of dscale_v
-//          bit 1~0 - dscale_v[1:0] (Read/Write)
-//          others  - reserved
-// 0x0224 : reserved
-// 0x0230 : Data signal of osd_color_fg
-//          bit 23~0 - osd_color_fg[23:0] (Read/Write)
-//          others   - reserved
-// 0x0234 : reserved
-// 0x0238 : Data signal of osd_color_bg
-//          bit 23~0 - osd_color_bg[23:0] (Read/Write)
-//          others   - reserved
-// 0x023c : reserved
-// 0x0240 : Data signal of osd_blend
-//          bit 7~0 - osd_blend[7:0] (Read/Write)
-//          others  - reserved
-// 0x0244 : reserved
-// 0x0248 : Data signal of yuv444to422_mode
-//          bit 1~0 - yuv444to422_mode[1:0] (Read/Write)
-//          others  - reserved
-// 0x024c : reserved
-// 0x0250 : Data signal of vip_enable_1
-//          bit 31~0 - vip_enable_1[31:0] (Read/Write)
-// 0x0254 : reserved
-// 0x0260 : Data signal of dscale_h_1
-//          bit 1~0 - dscale_h_1[1:0] (Read/Write)
-//          others  - reserved
-// 0x0264 : reserved
-// 0x0268 : Data signal of dscale_v_1
-//          bit 1~0 - dscale_v_1[1:0] (Read/Write)
-//          others  - reserved
-// 0x026c : reserved
-// 0x0278 : Data signal of osd_color_fg_1
-//          bit 23~0 - osd_color_fg_1[23:0] (Read/Write)
-//          others   - reserved
-// 0x027c : reserved
-// 0x0280 : Data signal of osd_color_bg_1
-//          bit 23~0 - osd_color_bg_1[23:0] (Read/Write)
-//          others   - reserved
-// 0x0284 : reserved
-// 0x0288 : Data signal of osd_blend_1
-//          bit 7~0 - osd_blend_1[7:0] (Read/Write)
-//          others  - reserved
-// 0x028c : reserved
-// 0x0290 : Data signal of yuv444to422_mode_1
-//          bit 1~0 - yuv444to422_mode_1[1:0] (Read/Write)
-//          others  - reserved
-// 0x0294 : reserved
-// 0x0038 ~
-// 0x003f : Memory 'blc_black_val' (4 * 12b)
-//          Word n : bit [11: 0] - blc_black_val[2n]
-//                   bit [27:16] - blc_black_val[2n+1]
-//                   others      - reserved
-// 0x0040 ~
-// 0x0047 : Memory 'blc_mul_coeff' (4 * 12b)
-//          Word n : bit [11: 0] - blc_mul_coeff[2n]
-//                   bit [27:16] - blc_mul_coeff[2n+1]
-//                   others      - reserved
-// 0x0048 ~
-// 0x004f : Memory 'bnr_space_kernel_2' (4 * 5b)
-//          Word n : bit [ 4: 0] - bnr_space_kernel_2[4n]
-//                   bit [12: 8] - bnr_space_kernel_2[4n+1]
-//                   bit [20:16] - bnr_space_kernel_2[4n+2]
-//                   bit [28:24] - bnr_space_kernel_2[4n+3]
-//                   others      - reserved
-// 0x0050 ~
-// 0x005f : Memory 'bnr_space_kernel_1' (9 * 5b)
-//          Word n : bit [ 4: 0] - bnr_space_kernel_1[4n]
-//                   bit [12: 8] - bnr_space_kernel_1[4n+1]
-//                   bit [20:16] - bnr_space_kernel_1[4n+2]
-//                   bit [28:24] - bnr_space_kernel_1[4n+3]
-//                   others      - reserved
-// 0x0060 ~
-// 0x007f : Memory 'bnr_color_curve_x' (9 * 12b)
-//          Word n : bit [11: 0] - bnr_color_curve_x[2n]
-//                   bit [27:16] - bnr_color_curve_x[2n+1]
-//                   others      - reserved
-// 0x0080 ~
-// 0x008f : Memory 'bnr_color_curve_y' (9 * 5b)
-//          Word n : bit [ 4: 0] - bnr_color_curve_y[4n]
-//                   bit [12: 8] - bnr_color_curve_y[4n+1]
-//                   bit [20:16] - bnr_color_curve_y[4n+2]
-//                   bit [28:24] - bnr_color_curve_y[4n+3]
-//                   others      - reserved
-// 0x00c8 ~
-// 0x00cf : Memory 'stat_ae_rect' (4 * 14b)
-//          Word n : bit [13: 0] - stat_ae_rect[2n]
-//                   bit [29:16] - stat_ae_rect[2n+1]
-//                   others      - reserved
-// 0x00d0 ~
-// 0x00d7 : Memory 'stat_awb_rect' (4 * 14b)
-//          Word n : bit [13: 0] - stat_awb_rect[2n]
-//                   bit [29:16] - stat_awb_rect[2n+1]
-//                   others      - reserved
-// 0x00d8 ~
-// 0x00df : Memory 'stat_awb_min_val' (3 * 12b)
-//          Word n : bit [11: 0] - stat_awb_min_val[2n]
-//                   bit [27:16] - stat_awb_min_val[2n+1]
-//                   others      - reserved
-// 0x00e0 ~
-// 0x00ff : Memory 'stat_ae_out_cnt' (4 * 36b)
-//          Word 2n   : bit [31:0] - stat_ae_out_cnt[n][31: 0]
-//          Word 2n+1 : bit [ 3:0] - stat_ae_out_cnt[n][35:32]
-//                      others     - reserved
 // 0x0100 ~
-// 0x011f : Memory 'stat_ae_out_sum' (4 * 36b)
-//          Word 2n   : bit [31:0] - stat_ae_out_sum[n][31: 0]
-//          Word 2n+1 : bit [ 3:0] - stat_ae_out_sum[n][35:32]
-//                      others     - reserved
-// 0x0120 ~
-// 0x0127 : Memory 'stat_awb_max_val' (3 * 12b)
-//          Word n : bit [11: 0] - stat_awb_max_val[2n]
-//                   bit [27:16] - stat_awb_max_val[2n+1]
+// 0x01ff : Memory 'ynr_color_weight_table' (256 * 5b)
+//          Word n : bit [ 4: 0] - ynr_color_weight_table[4n]
+//                   bit [12: 8] - ynr_color_weight_table[4n+1]
+//                   bit [20:16] - ynr_color_weight_table[4n+2]
+//                   bit [28:24] - ynr_color_weight_table[4n+3]
 //                   others      - reserved
-// 0x0128 ~
-// 0x012f : Memory 'wb_gain' (3 * 12b)
-//          Word n : bit [11: 0] - wb_gain[2n]
-//                   bit [27:16] - wb_gain[2n+1]
-//                   others      - reserved
-// 0x0130 ~
-// 0x0137 : Memory 'ccm_offset' (3 * 12b)
-//          Word n : bit [11: 0] - ccm_offset[2n]
-//                   bit [27:16] - ccm_offset[2n+1]
-//                   others      - reserved
-// 0x0140 ~
-// 0x015f : Memory 'stat_awb_out_cnt' (3 * 36b)
-//          Word 2n   : bit [31:0] - stat_awb_out_cnt[n][31: 0]
-//          Word 2n+1 : bit [ 3:0] - stat_awb_out_cnt[n][35:32]
-//                      others     - reserved
-// 0x0160 ~
-// 0x017f : Memory 'stat_awb_out_sum' (3 * 36b)
-//          Word 2n   : bit [31:0] - stat_awb_out_sum[n][31: 0]
-//          Word 2n+1 : bit [ 3:0] - stat_awb_out_sum[n][35:32]
-//                      others     - reserved
-// 0x0180 ~
-// 0x019f : Memory 'ccm_matrix' (9 * 12b)
-//          Word n : bit [11: 0] - ccm_matrix[2n]
-//                   bit [27:16] - ccm_matrix[2n+1]
-//                   others      - reserved
-// 0x01a0 ~
-// 0x01af : Memory 'ynr_color_curve_x' (9 * 8b)
-//          Word n : bit [ 7: 0] - ynr_color_curve_x[4n]
-//                   bit [15: 8] - ynr_color_curve_x[4n+1]
-//                   bit [23:16] - ynr_color_curve_x[4n+2]
-//                   bit [31:24] - ynr_color_curve_x[4n+3]
-// 0x01b0 ~
-// 0x01bf : Memory 'ynr_color_curve_y' (9 * 5b)
-//          Word n : bit [ 4: 0] - ynr_color_curve_y[4n]
-//                   bit [12: 8] - ynr_color_curve_y[4n+1]
-//                   bit [20:16] - ynr_color_curve_y[4n+2]
-//                   bit [28:24] - ynr_color_curve_y[4n+3]
-//                   others      - reserved
-// 0x01c0 ~
-// 0x01ff : Memory 'ynr_space_kernel' (49 * 5b)
-//          Word n : bit [ 4: 0] - ynr_space_kernel[4n]
-//                   bit [12: 8] - ynr_space_kernel[4n+1]
-//                   bit [20:16] - ynr_space_kernel[4n+2]
-//                   bit [28:24] - ynr_space_kernel[4n+3]
-//                   others      - reserved
-// 0x0210 ~
-// 0x0217 : Memory 'crop_rect' (4 * 14b)
-//          Word n : bit [13: 0] - crop_rect[2n]
-//                   bit [29:16] - crop_rect[2n+1]
-//                   others      - reserved
-// 0x0228 ~
-// 0x022f : Memory 'osd_rect' (4 * 14b)
-//          Word n : bit [13: 0] - osd_rect[2n]
-//                   bit [29:16] - osd_rect[2n+1]
-//                   others      - reserved
-// 0x0258 ~
-// 0x025f : Memory 'crop_rect_1' (4 * 14b)
-//          Word n : bit [13: 0] - crop_rect_1[2n]
-//                   bit [29:16] - crop_rect_1[2n+1]
-//                   others      - reserved
-// 0x0270 ~
-// 0x0277 : Memory 'osd_rect_1' (4 * 14b)
-//          Word n : bit [13: 0] - osd_rect_1[2n]
-//                   bit [29:16] - osd_rect_1[2n+1]
-//                   others      - reserved
+// 0x0200 ~
+// 0x03ff : Memory 'isp_cfg' (84 * 32b)
+//          Word n : bit [31:0] - isp_cfg[n]
 // 0x0400 ~
 // 0x07ff : Memory 'gamma_lut_table' (768 * 8b)
 //          Word n : bit [ 7: 0] - gamma_lut_table[4n]
@@ -296,180 +66,39 @@
 //                   bit [27:16] - lsc_grid_gain_table[2n+1]
 //                   others      - reserved
 // 0x1000 ~
-// 0x17ff : Memory 'osd_ram' (2048 * 8b)
+// 0x10ff : Memory 'stat_out' (36 * 32b)
+//          Word n : bit [31:0] - stat_out[n]
+// 0x1800 ~
+// 0x1fff : Memory 'osd_ram' (2048 * 8b)
 //          Word n : bit [ 7: 0] - osd_ram[4n]
 //                   bit [15: 8] - osd_ram[4n+1]
 //                   bit [23:16] - osd_ram[4n+2]
 //                   bit [31:24] - osd_ram[4n+3]
-// 0x1800 ~
-// 0x1fff : Memory 'osd_ram_1' (2048 * 8b)
-//          Word n : bit [ 7: 0] - osd_ram_1[4n]
-//                   bit [15: 8] - osd_ram_1[4n+1]
-//                   bit [23:16] - osd_ram_1[4n+2]
-//                   bit [31:24] - osd_ram_1[4n+3]
 // 0x2000 ~
 // 0x3fff : Memory 'stat_ae_out_hist' (1024 * 36b)
 //          Word 2n   : bit [31:0] - stat_ae_out_hist[n][31: 0]
 //          Word 2n+1 : bit [ 3:0] - stat_ae_out_hist[n][35:32]
 //                      others     - reserved
+// 0x4000 ~
+// 0x47ff : Memory 'osd_ram_1' (2048 * 8b)
+//          Word n : bit [ 7: 0] - osd_ram_1[4n]
+//                   bit [15: 8] - osd_ram_1[4n+1]
+//                   bit [23:16] - osd_ram_1[4n+2]
+//                   bit [31:24] - osd_ram_1[4n+3]
 // (SC = Self Clear, COR = Clear on Read, TOW = Toggle on Write, COH = Clear on Handshake)
 
 #define XCISP_LITE_CTRL_ADDR_AP_CTRL                     0x0000
 #define XCISP_LITE_CTRL_ADDR_GIE                         0x0004
 #define XCISP_LITE_CTRL_ADDR_IER                         0x0008
 #define XCISP_LITE_CTRL_ADDR_ISR                         0x000c
-#define XCISP_LITE_CTRL_ADDR_BAYER_DATA                  0x0010
-#define XCISP_LITE_CTRL_BITS_BAYER_DATA                  2
-#define XCISP_LITE_CTRL_ADDR_WIDTH_DATA                  0x0018
-#define XCISP_LITE_CTRL_BITS_WIDTH_DATA                  14
-#define XCISP_LITE_CTRL_ADDR_HEIGHT_DATA                 0x0020
-#define XCISP_LITE_CTRL_BITS_HEIGHT_DATA                 14
-#define XCISP_LITE_CTRL_ADDR_ENABLE_DATA                 0x0028
-#define XCISP_LITE_CTRL_BITS_ENABLE_DATA                 32
-#define XCISP_LITE_CTRL_ADDR_DPC_THRESHOLD_DATA          0x0030
-#define XCISP_LITE_CTRL_BITS_DPC_THRESHOLD_DATA          12
-#define XCISP_LITE_CTRL_ADDR_DGAIN_GAIN_DATA             0x0090
-#define XCISP_LITE_CTRL_BITS_DGAIN_GAIN_DATA             12
-#define XCISP_LITE_CTRL_ADDR_LSC_GRID_WIDTH_DATA         0x0098
-#define XCISP_LITE_CTRL_BITS_LSC_GRID_WIDTH_DATA         14
-#define XCISP_LITE_CTRL_ADDR_LSC_GRID_HEIGHT_DATA        0x00a0
-#define XCISP_LITE_CTRL_BITS_LSC_GRID_HEIGHT_DATA        14
-#define XCISP_LITE_CTRL_ADDR_LSC_GRID_WIDTH_MUL_DATA     0x00a8
-#define XCISP_LITE_CTRL_BITS_LSC_GRID_WIDTH_MUL_DATA     16
-#define XCISP_LITE_CTRL_ADDR_LSC_GRID_WIDTH_RSHIFT_DATA  0x00b0
-#define XCISP_LITE_CTRL_BITS_LSC_GRID_WIDTH_RSHIFT_DATA  4
-#define XCISP_LITE_CTRL_ADDR_LSC_GRID_HEIGHT_MUL_DATA    0x00b8
-#define XCISP_LITE_CTRL_BITS_LSC_GRID_HEIGHT_MUL_DATA    16
-#define XCISP_LITE_CTRL_ADDR_LSC_GRID_HEIGHT_RSHIFT_DATA 0x00c0
-#define XCISP_LITE_CTRL_BITS_LSC_GRID_HEIGHT_RSHIFT_DATA 4
-#define XCISP_LITE_CTRL_ADDR_YNR_CNR_LEVEL_DATA          0x0138
-#define XCISP_LITE_CTRL_BITS_YNR_CNR_LEVEL_DATA          4
-#define XCISP_LITE_CTRL_ADDR_EE_STRENGTH_DATA            0x0200
-#define XCISP_LITE_CTRL_BITS_EE_STRENGTH_DATA            8
-#define XCISP_LITE_CTRL_ADDR_VIP_ENABLE_DATA             0x0208
-#define XCISP_LITE_CTRL_BITS_VIP_ENABLE_DATA             32
-#define XCISP_LITE_CTRL_ADDR_DSCALE_H_DATA               0x0218
-#define XCISP_LITE_CTRL_BITS_DSCALE_H_DATA               2
-#define XCISP_LITE_CTRL_ADDR_DSCALE_V_DATA               0x0220
-#define XCISP_LITE_CTRL_BITS_DSCALE_V_DATA               2
-#define XCISP_LITE_CTRL_ADDR_OSD_COLOR_FG_DATA           0x0230
-#define XCISP_LITE_CTRL_BITS_OSD_COLOR_FG_DATA           24
-#define XCISP_LITE_CTRL_ADDR_OSD_COLOR_BG_DATA           0x0238
-#define XCISP_LITE_CTRL_BITS_OSD_COLOR_BG_DATA           24
-#define XCISP_LITE_CTRL_ADDR_OSD_BLEND_DATA              0x0240
-#define XCISP_LITE_CTRL_BITS_OSD_BLEND_DATA              8
-#define XCISP_LITE_CTRL_ADDR_YUV444TO422_MODE_DATA       0x0248
-#define XCISP_LITE_CTRL_BITS_YUV444TO422_MODE_DATA       2
-#define XCISP_LITE_CTRL_ADDR_VIP_ENABLE_1_DATA           0x0250
-#define XCISP_LITE_CTRL_BITS_VIP_ENABLE_1_DATA           32
-#define XCISP_LITE_CTRL_ADDR_DSCALE_H_1_DATA             0x0260
-#define XCISP_LITE_CTRL_BITS_DSCALE_H_1_DATA             2
-#define XCISP_LITE_CTRL_ADDR_DSCALE_V_1_DATA             0x0268
-#define XCISP_LITE_CTRL_BITS_DSCALE_V_1_DATA             2
-#define XCISP_LITE_CTRL_ADDR_OSD_COLOR_FG_1_DATA         0x0278
-#define XCISP_LITE_CTRL_BITS_OSD_COLOR_FG_1_DATA         24
-#define XCISP_LITE_CTRL_ADDR_OSD_COLOR_BG_1_DATA         0x0280
-#define XCISP_LITE_CTRL_BITS_OSD_COLOR_BG_1_DATA         24
-#define XCISP_LITE_CTRL_ADDR_OSD_BLEND_1_DATA            0x0288
-#define XCISP_LITE_CTRL_BITS_OSD_BLEND_1_DATA            8
-#define XCISP_LITE_CTRL_ADDR_YUV444TO422_MODE_1_DATA     0x0290
-#define XCISP_LITE_CTRL_BITS_YUV444TO422_MODE_1_DATA     2
-#define XCISP_LITE_CTRL_ADDR_BLC_BLACK_VAL_BASE          0x0038
-#define XCISP_LITE_CTRL_ADDR_BLC_BLACK_VAL_HIGH          0x003f
-#define XCISP_LITE_CTRL_WIDTH_BLC_BLACK_VAL              12
-#define XCISP_LITE_CTRL_DEPTH_BLC_BLACK_VAL              4
-#define XCISP_LITE_CTRL_ADDR_BLC_MUL_COEFF_BASE          0x0040
-#define XCISP_LITE_CTRL_ADDR_BLC_MUL_COEFF_HIGH          0x0047
-#define XCISP_LITE_CTRL_WIDTH_BLC_MUL_COEFF              12
-#define XCISP_LITE_CTRL_DEPTH_BLC_MUL_COEFF              4
-#define XCISP_LITE_CTRL_ADDR_BNR_SPACE_KERNEL_2_BASE     0x0048
-#define XCISP_LITE_CTRL_ADDR_BNR_SPACE_KERNEL_2_HIGH     0x004f
-#define XCISP_LITE_CTRL_WIDTH_BNR_SPACE_KERNEL_2         5
-#define XCISP_LITE_CTRL_DEPTH_BNR_SPACE_KERNEL_2         4
-#define XCISP_LITE_CTRL_ADDR_BNR_SPACE_KERNEL_1_BASE     0x0050
-#define XCISP_LITE_CTRL_ADDR_BNR_SPACE_KERNEL_1_HIGH     0x005f
-#define XCISP_LITE_CTRL_WIDTH_BNR_SPACE_KERNEL_1         5
-#define XCISP_LITE_CTRL_DEPTH_BNR_SPACE_KERNEL_1         9
-#define XCISP_LITE_CTRL_ADDR_BNR_COLOR_CURVE_X_BASE      0x0060
-#define XCISP_LITE_CTRL_ADDR_BNR_COLOR_CURVE_X_HIGH      0x007f
-#define XCISP_LITE_CTRL_WIDTH_BNR_COLOR_CURVE_X          12
-#define XCISP_LITE_CTRL_DEPTH_BNR_COLOR_CURVE_X          9
-#define XCISP_LITE_CTRL_ADDR_BNR_COLOR_CURVE_Y_BASE      0x0080
-#define XCISP_LITE_CTRL_ADDR_BNR_COLOR_CURVE_Y_HIGH      0x008f
-#define XCISP_LITE_CTRL_WIDTH_BNR_COLOR_CURVE_Y          5
-#define XCISP_LITE_CTRL_DEPTH_BNR_COLOR_CURVE_Y          9
-#define XCISP_LITE_CTRL_ADDR_STAT_AE_RECT_BASE           0x00c8
-#define XCISP_LITE_CTRL_ADDR_STAT_AE_RECT_HIGH           0x00cf
-#define XCISP_LITE_CTRL_WIDTH_STAT_AE_RECT               14
-#define XCISP_LITE_CTRL_DEPTH_STAT_AE_RECT               4
-#define XCISP_LITE_CTRL_ADDR_STAT_AWB_RECT_BASE          0x00d0
-#define XCISP_LITE_CTRL_ADDR_STAT_AWB_RECT_HIGH          0x00d7
-#define XCISP_LITE_CTRL_WIDTH_STAT_AWB_RECT              14
-#define XCISP_LITE_CTRL_DEPTH_STAT_AWB_RECT              4
-#define XCISP_LITE_CTRL_ADDR_STAT_AWB_MIN_VAL_BASE       0x00d8
-#define XCISP_LITE_CTRL_ADDR_STAT_AWB_MIN_VAL_HIGH       0x00df
-#define XCISP_LITE_CTRL_WIDTH_STAT_AWB_MIN_VAL           12
-#define XCISP_LITE_CTRL_DEPTH_STAT_AWB_MIN_VAL           3
-#define XCISP_LITE_CTRL_ADDR_STAT_AE_OUT_CNT_BASE        0x00e0
-#define XCISP_LITE_CTRL_ADDR_STAT_AE_OUT_CNT_HIGH        0x00ff
-#define XCISP_LITE_CTRL_WIDTH_STAT_AE_OUT_CNT            36
-#define XCISP_LITE_CTRL_DEPTH_STAT_AE_OUT_CNT            4
-#define XCISP_LITE_CTRL_ADDR_STAT_AE_OUT_SUM_BASE        0x0100
-#define XCISP_LITE_CTRL_ADDR_STAT_AE_OUT_SUM_HIGH        0x011f
-#define XCISP_LITE_CTRL_WIDTH_STAT_AE_OUT_SUM            36
-#define XCISP_LITE_CTRL_DEPTH_STAT_AE_OUT_SUM            4
-#define XCISP_LITE_CTRL_ADDR_STAT_AWB_MAX_VAL_BASE       0x0120
-#define XCISP_LITE_CTRL_ADDR_STAT_AWB_MAX_VAL_HIGH       0x0127
-#define XCISP_LITE_CTRL_WIDTH_STAT_AWB_MAX_VAL           12
-#define XCISP_LITE_CTRL_DEPTH_STAT_AWB_MAX_VAL           3
-#define XCISP_LITE_CTRL_ADDR_WB_GAIN_BASE                0x0128
-#define XCISP_LITE_CTRL_ADDR_WB_GAIN_HIGH                0x012f
-#define XCISP_LITE_CTRL_WIDTH_WB_GAIN                    12
-#define XCISP_LITE_CTRL_DEPTH_WB_GAIN                    3
-#define XCISP_LITE_CTRL_ADDR_CCM_OFFSET_BASE             0x0130
-#define XCISP_LITE_CTRL_ADDR_CCM_OFFSET_HIGH             0x0137
-#define XCISP_LITE_CTRL_WIDTH_CCM_OFFSET                 12
-#define XCISP_LITE_CTRL_DEPTH_CCM_OFFSET                 3
-#define XCISP_LITE_CTRL_ADDR_STAT_AWB_OUT_CNT_BASE       0x0140
-#define XCISP_LITE_CTRL_ADDR_STAT_AWB_OUT_CNT_HIGH       0x015f
-#define XCISP_LITE_CTRL_WIDTH_STAT_AWB_OUT_CNT           36
-#define XCISP_LITE_CTRL_DEPTH_STAT_AWB_OUT_CNT           3
-#define XCISP_LITE_CTRL_ADDR_STAT_AWB_OUT_SUM_BASE       0x0160
-#define XCISP_LITE_CTRL_ADDR_STAT_AWB_OUT_SUM_HIGH       0x017f
-#define XCISP_LITE_CTRL_WIDTH_STAT_AWB_OUT_SUM           36
-#define XCISP_LITE_CTRL_DEPTH_STAT_AWB_OUT_SUM           3
-#define XCISP_LITE_CTRL_ADDR_CCM_MATRIX_BASE             0x0180
-#define XCISP_LITE_CTRL_ADDR_CCM_MATRIX_HIGH             0x019f
-#define XCISP_LITE_CTRL_WIDTH_CCM_MATRIX                 12
-#define XCISP_LITE_CTRL_DEPTH_CCM_MATRIX                 9
-#define XCISP_LITE_CTRL_ADDR_YNR_COLOR_CURVE_X_BASE      0x01a0
-#define XCISP_LITE_CTRL_ADDR_YNR_COLOR_CURVE_X_HIGH      0x01af
-#define XCISP_LITE_CTRL_WIDTH_YNR_COLOR_CURVE_X          8
-#define XCISP_LITE_CTRL_DEPTH_YNR_COLOR_CURVE_X          9
-#define XCISP_LITE_CTRL_ADDR_YNR_COLOR_CURVE_Y_BASE      0x01b0
-#define XCISP_LITE_CTRL_ADDR_YNR_COLOR_CURVE_Y_HIGH      0x01bf
-#define XCISP_LITE_CTRL_WIDTH_YNR_COLOR_CURVE_Y          5
-#define XCISP_LITE_CTRL_DEPTH_YNR_COLOR_CURVE_Y          9
-#define XCISP_LITE_CTRL_ADDR_YNR_SPACE_KERNEL_BASE       0x01c0
-#define XCISP_LITE_CTRL_ADDR_YNR_SPACE_KERNEL_HIGH       0x01ff
-#define XCISP_LITE_CTRL_WIDTH_YNR_SPACE_KERNEL           5
-#define XCISP_LITE_CTRL_DEPTH_YNR_SPACE_KERNEL           49
-#define XCISP_LITE_CTRL_ADDR_CROP_RECT_BASE              0x0210
-#define XCISP_LITE_CTRL_ADDR_CROP_RECT_HIGH              0x0217
-#define XCISP_LITE_CTRL_WIDTH_CROP_RECT                  14
-#define XCISP_LITE_CTRL_DEPTH_CROP_RECT                  4
-#define XCISP_LITE_CTRL_ADDR_OSD_RECT_BASE               0x0228
-#define XCISP_LITE_CTRL_ADDR_OSD_RECT_HIGH               0x022f
-#define XCISP_LITE_CTRL_WIDTH_OSD_RECT                   14
-#define XCISP_LITE_CTRL_DEPTH_OSD_RECT                   4
-#define XCISP_LITE_CTRL_ADDR_CROP_RECT_1_BASE            0x0258
-#define XCISP_LITE_CTRL_ADDR_CROP_RECT_1_HIGH            0x025f
-#define XCISP_LITE_CTRL_WIDTH_CROP_RECT_1                14
-#define XCISP_LITE_CTRL_DEPTH_CROP_RECT_1                4
-#define XCISP_LITE_CTRL_ADDR_OSD_RECT_1_BASE             0x0270
-#define XCISP_LITE_CTRL_ADDR_OSD_RECT_1_HIGH             0x0277
-#define XCISP_LITE_CTRL_WIDTH_OSD_RECT_1                 14
-#define XCISP_LITE_CTRL_DEPTH_OSD_RECT_1                 4
+#define XCISP_LITE_CTRL_ADDR_YNR_COLOR_WEIGHT_TABLE_BASE 0x0100
+#define XCISP_LITE_CTRL_ADDR_YNR_COLOR_WEIGHT_TABLE_HIGH 0x01ff
+#define XCISP_LITE_CTRL_WIDTH_YNR_COLOR_WEIGHT_TABLE     5
+#define XCISP_LITE_CTRL_DEPTH_YNR_COLOR_WEIGHT_TABLE     256
+#define XCISP_LITE_CTRL_ADDR_ISP_CFG_BASE                0x0200
+#define XCISP_LITE_CTRL_ADDR_ISP_CFG_HIGH                0x03ff
+#define XCISP_LITE_CTRL_WIDTH_ISP_CFG                    32
+#define XCISP_LITE_CTRL_DEPTH_ISP_CFG                    84
 #define XCISP_LITE_CTRL_ADDR_GAMMA_LUT_TABLE_BASE        0x0400
 #define XCISP_LITE_CTRL_ADDR_GAMMA_LUT_TABLE_HIGH        0x07ff
 #define XCISP_LITE_CTRL_WIDTH_GAMMA_LUT_TABLE            8
@@ -478,19 +107,80 @@
 #define XCISP_LITE_CTRL_ADDR_LSC_GRID_GAIN_TABLE_HIGH    0x0fff
 #define XCISP_LITE_CTRL_WIDTH_LSC_GRID_GAIN_TABLE        12
 #define XCISP_LITE_CTRL_DEPTH_LSC_GRID_GAIN_TABLE        768
-#define XCISP_LITE_CTRL_ADDR_OSD_RAM_BASE                0x1000
-#define XCISP_LITE_CTRL_ADDR_OSD_RAM_HIGH                0x17ff
+#define XCISP_LITE_CTRL_ADDR_STAT_OUT_BASE               0x1000
+#define XCISP_LITE_CTRL_ADDR_STAT_OUT_HIGH               0x10ff
+#define XCISP_LITE_CTRL_WIDTH_STAT_OUT                   32
+#define XCISP_LITE_CTRL_DEPTH_STAT_OUT                   36
+#define XCISP_LITE_CTRL_ADDR_OSD_RAM_BASE                0x1800
+#define XCISP_LITE_CTRL_ADDR_OSD_RAM_HIGH                0x1fff
 #define XCISP_LITE_CTRL_WIDTH_OSD_RAM                    8
 #define XCISP_LITE_CTRL_DEPTH_OSD_RAM                    2048
-#define XCISP_LITE_CTRL_ADDR_OSD_RAM_1_BASE              0x1800
-#define XCISP_LITE_CTRL_ADDR_OSD_RAM_1_HIGH              0x1fff
-#define XCISP_LITE_CTRL_WIDTH_OSD_RAM_1                  8
-#define XCISP_LITE_CTRL_DEPTH_OSD_RAM_1                  2048
 #define XCISP_LITE_CTRL_ADDR_STAT_AE_OUT_HIST_BASE       0x2000
 #define XCISP_LITE_CTRL_ADDR_STAT_AE_OUT_HIST_HIGH       0x3fff
 #define XCISP_LITE_CTRL_WIDTH_STAT_AE_OUT_HIST           36
 #define XCISP_LITE_CTRL_DEPTH_STAT_AE_OUT_HIST           1024
+#define XCISP_LITE_CTRL_ADDR_OSD_RAM_1_BASE              0x4000
+#define XCISP_LITE_CTRL_ADDR_OSD_RAM_1_HIGH              0x47ff
+#define XCISP_LITE_CTRL_WIDTH_OSD_RAM_1                  8
+#define XCISP_LITE_CTRL_DEPTH_OSD_RAM_1                  2048
 
+/* packed field byte offsets inside isp_cfg / stat_out (src/top_pipeline.hpp) */
+#define TOP_CFG_BAYER                        0
+#define TOP_CFG_RESOLUTION                   4
+#define TOP_CFG_ENABLE                       8
+#define TOP_CFG_VIP0_ENABLE                  12
+#define TOP_CFG_VIP1_ENABLE                  16
+#define TOP_CFG_DPC_THRESHOLD                20
+#define TOP_CFG_BLC_BLACK_VAL                24
+#define TOP_CFG_BLC_MUL_COEFF                32
+#define TOP_CFG_BNR_SPACE_KERNEL_1           40
+#define TOP_CFG_BNR_SPACE_KERNEL_2           52
+#define TOP_CFG_BNR_COLOR_CURVE_X            56
+#define TOP_CFG_BNR_COLOR_CURVE_Y            76
+#define TOP_CFG_DGAIN_GAIN                   88
+#define TOP_CFG_LSC_GRID_WIDTH               92
+#define TOP_CFG_LSC_GRID_HEIGHT              96
+#define TOP_CFG_LSC_GRID_WIDTH_MUL           100
+#define TOP_CFG_LSC_GRID_WIDTH_RSHIFT        104
+#define TOP_CFG_LSC_GRID_HEIGHT_MUL          108
+#define TOP_CFG_LSC_GRID_HEIGHT_RSHIFT       112
+#define TOP_CFG_STAT_AE_RECT                 116
+#define TOP_CFG_STAT_AWB_RECT                124
+#define TOP_CFG_STAT_AWB_MIN_VAL             132
+#define TOP_CFG_STAT_AWB_MAX_VAL             140
+#define TOP_CFG_STAT_AF_RECT                 148
+#define TOP_CFG_STAT_AF_THRESHOLD            156
+#define TOP_CFG_WB_GAIN                      160
+#define TOP_CFG_CCM_MATRIX                   168
+#define TOP_CFG_CCM_OFFSET                   188
+#define TOP_CFG_YNR_SPACE_KERNEL             196
+#define TOP_CFG_YNR_CNR_LEVEL                248
+#define TOP_CFG_EE_STRENGTH                  252
+#define TOP_CFG_VIP0_CROP_RECT               256
+#define TOP_CFG_VIP0_DSCALE_H                264
+#define TOP_CFG_VIP0_DSCALE_V                268
+#define TOP_CFG_VIP0_OSD_RECT                272
+#define TOP_CFG_VIP0_OSD_COLOR_FG            280
+#define TOP_CFG_VIP0_OSD_COLOR_BG            284
+#define TOP_CFG_VIP0_OSD_BLEND               288
+#define TOP_CFG_VIP0_YUV444TO422_MODE        292
+#define TOP_CFG_VIP1_CROP_RECT               296
+#define TOP_CFG_VIP1_DSCALE_H                304
+#define TOP_CFG_VIP1_DSCALE_V                308
+#define TOP_CFG_VIP1_OSD_RECT                312
+#define TOP_CFG_VIP1_OSD_COLOR_FG            320
+#define TOP_CFG_VIP1_OSD_COLOR_BG            324
+#define TOP_CFG_VIP1_OSD_BLEND               328
+#define TOP_CFG_VIP1_YUV444TO422_MODE        332
+#define TOP_STAT_AE_OUT_CNT                  0
+#define TOP_STAT_AE_OUT_SUM                  32
+#define TOP_STAT_AWB_OUT_CNT                 64
+#define TOP_STAT_AWB_OUT_SUM                 88
+#define TOP_STAT_AF_OUT_FV                   112
+#define TOP_STAT_AF_OUT_CNT                  128
+
+#define ISP_CFG_ADDR(_off)   (XCISP_LITE_CTRL_ADDR_ISP_CFG_BASE + (_off))
+#define STAT_OUT_ADDR(_off)  (XCISP_LITE_CTRL_ADDR_STAT_OUT_BASE + (_off))
 
 #define TOP_ISP_EN_BIT_DPC         0
 #define TOP_ISP_EN_BIT_BLC         1
@@ -506,6 +196,7 @@
 #define TOP_ISP_EN_BIT_EE          11
 #define TOP_ISP_EN_BIT_STAT_AE     12
 #define TOP_ISP_EN_BIT_STAT_AWB    13
+#define TOP_ISP_EN_BIT_STAT_AF     14
 #define TOP_VIP_EN_BIT_YUV2RGB     0
 #define TOP_VIP_EN_BIT_CROP        1
 #define TOP_VIP_EN_BIT_DSCALE      2
@@ -525,6 +216,7 @@
 #define TOP_ISP_EN_MASK_EE             (1UL << TOP_ISP_EN_BIT_EE         )
 #define TOP_ISP_EN_MASK_STAT_AE        (1UL << TOP_ISP_EN_BIT_STAT_AE    )
 #define TOP_ISP_EN_MASK_STAT_AWB       (1UL << TOP_ISP_EN_BIT_STAT_AWB   )
+#define TOP_ISP_EN_MASK_STAT_AF        (1UL << TOP_ISP_EN_BIT_STAT_AF    )
 #define TOP_VIP_EN_MASK_YUV2RGB        (1UL << TOP_VIP_EN_BIT_YUV2RGB    )
 #define TOP_VIP_EN_MASK_CROP           (1UL << TOP_VIP_EN_BIT_CROP       )
 #define TOP_VIP_EN_MASK_DSCALE         (1UL << TOP_VIP_EN_BIT_DSCALE     )
@@ -684,58 +376,58 @@ static int isp_get_interrupt_status (struct isp_state *isp)
 
 static int isp_get_bayer(struct isp_state *isp)
 {
-    u8 data = isp_read8(isp, XCISP_LITE_CTRL_ADDR_BAYER_DATA);
+    u8 data = isp_read8(isp, ISP_CFG_ADDR(TOP_CFG_BAYER));
     return data & 3;
 }
 
 static int isp_set_bayer(struct isp_state *isp, u8 bayer)
 {
-    isp_write8(isp, XCISP_LITE_CTRL_ADDR_BAYER_DATA, bayer & 3);
+    isp_write8(isp, ISP_CFG_ADDR(TOP_CFG_BAYER), bayer & 3);
     return 0;
 }
 
 static int isp_get_width(struct isp_state *isp)
 {
-    u16 data = isp_read16(isp, XCISP_LITE_CTRL_ADDR_WIDTH_DATA);
+    u16 data = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_RESOLUTION));
     return data;
 }
 
 static int isp_set_width(struct isp_state *isp, u16 width)
 {
-    isp_write16(isp, XCISP_LITE_CTRL_ADDR_WIDTH_DATA, width);
+    isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_RESOLUTION), width);
     return 0;
 }
 
 static int isp_get_height(struct isp_state *isp)
 {
-    u16 data = isp_read16(isp, XCISP_LITE_CTRL_ADDR_HEIGHT_DATA);
+    u16 data = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_RESOLUTION + 2));
     return data;
 }
 
 static int isp_set_height(struct isp_state *isp, u16 height)
 {
-    isp_write16(isp, XCISP_LITE_CTRL_ADDR_HEIGHT_DATA, height);
+    isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_RESOLUTION + 2), height);
     return 0;
 }
 
 static int isp_get_top (struct isp_state *isp, struct cisp_lite_top *top)
 {
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     *(u32*)top = top_en;
     return 0;
 }
 
 static int isp_set_top (struct isp_state *isp, const struct cisp_lite_top *top)
 {
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, *(u32*)top);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), *(u32*)top);
     dev_info(isp->dev, "TOP enable %08x", *(u32*)top);
     return 0;
 }
 
 static int isp_get_dpc (struct isp_state *isp, struct cisp_lite_dpc *dpc)
 {
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
-    u16 thresh = isp_read16(isp, XCISP_LITE_CTRL_ADDR_DPC_THRESHOLD_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
+    u16 thresh = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_DPC_THRESHOLD));
     dpc->enabled   = !!(top_en & TOP_ISP_EN_MASK_DPC);
     dpc->threshold = thresh;
     return 0;
@@ -743,12 +435,12 @@ static int isp_get_dpc (struct isp_state *isp, struct cisp_lite_dpc *dpc)
 
 static int isp_set_dpc (struct isp_state *isp, const struct cisp_lite_dpc *dpc)
 {
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     top_en = dpc->enabled ?
         (top_en |  TOP_ISP_EN_MASK_DPC) :
         (top_en & ~TOP_ISP_EN_MASK_DPC) ;
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, top_en);
-    isp_write16(isp, XCISP_LITE_CTRL_ADDR_DPC_THRESHOLD_DATA, dpc->threshold);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), top_en);
+    isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_DPC_THRESHOLD), dpc->threshold);
     dev_info(isp->dev, "DPC %s threshold %u", dpc->enabled ? "enable":"disable", dpc->threshold);
     return 0;
 }
@@ -756,13 +448,13 @@ static int isp_set_dpc (struct isp_state *isp, const struct cisp_lite_dpc *dpc)
 static int isp_get_blc (struct isp_state *isp, struct cisp_lite_blc *blc)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     blc->enabled   = !!(top_en & TOP_ISP_EN_MASK_BLC);
     for (i = 0; i < ARRAY_SIZE(blc->black_val); i++) {
-        blc->black_val[i] = isp_read16(isp, XCISP_LITE_CTRL_ADDR_BLC_BLACK_VAL_BASE + i * 2);
+        blc->black_val[i] = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_BLC_BLACK_VAL) + i * 2);
     }
     for (i = 0; i < ARRAY_SIZE(blc->mul_coeff); i++) {
-        blc->mul_coeff[i] = isp_read16(isp, XCISP_LITE_CTRL_ADDR_BLC_MUL_COEFF_BASE + i * 2);
+        blc->mul_coeff[i] = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_BLC_MUL_COEFF) + i * 2);
     }
     return 0;
 }
@@ -770,16 +462,16 @@ static int isp_get_blc (struct isp_state *isp, struct cisp_lite_blc *blc)
 static int isp_set_blc (struct isp_state *isp, const struct cisp_lite_blc *blc)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     top_en = blc->enabled ?
         (top_en |  TOP_ISP_EN_MASK_BLC) :
         (top_en & ~TOP_ISP_EN_MASK_BLC) ;
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, top_en);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), top_en);
     for (i = 0; i < ARRAY_SIZE(blc->black_val); i++) {
-        isp_write16(isp, XCISP_LITE_CTRL_ADDR_BLC_BLACK_VAL_BASE + i * 2, blc->black_val[i]);
+        isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_BLC_BLACK_VAL) + i * 2, blc->black_val[i]);
     }
     for (i = 0; i < ARRAY_SIZE(blc->mul_coeff); i++) {
-        isp_write16(isp, XCISP_LITE_CTRL_ADDR_BLC_MUL_COEFF_BASE + i * 2, blc->mul_coeff[i]);
+        isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_BLC_MUL_COEFF) + i * 2, blc->mul_coeff[i]);
     }
     dev_info(isp->dev, "BLC %s black_val[%u,%u,%u,%u] mul_coeff[%u,%u,%u,%u]",
             blc->enabled ? "enable":"disable",
@@ -791,19 +483,19 @@ static int isp_set_blc (struct isp_state *isp, const struct cisp_lite_blc *blc)
 static int isp_get_bnr (struct isp_state *isp, struct cisp_lite_bnr *bnr)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     bnr->enabled = !!(top_en & TOP_ISP_EN_MASK_BNR);
     for (i = 0; i < ARRAY_SIZE(bnr->space_kernel_1); i++) {
-        bnr->space_kernel_1[i] = isp_read8(isp, XCISP_LITE_CTRL_ADDR_BNR_SPACE_KERNEL_1_BASE + i);
+        bnr->space_kernel_1[i] = isp_read8(isp, ISP_CFG_ADDR(TOP_CFG_BNR_SPACE_KERNEL_1) + i);
     }
     for (i = 0; i < ARRAY_SIZE(bnr->space_kernel_2); i++) {
-        bnr->space_kernel_2[i] = isp_read8(isp, XCISP_LITE_CTRL_ADDR_BNR_SPACE_KERNEL_2_BASE + i);
+        bnr->space_kernel_2[i] = isp_read8(isp, ISP_CFG_ADDR(TOP_CFG_BNR_SPACE_KERNEL_2) + i);
     }
     for (i = 0; i < ARRAY_SIZE(bnr->color_curve_x); i++) {
-        bnr->color_curve_x[i] = isp_read16(isp, XCISP_LITE_CTRL_ADDR_BNR_COLOR_CURVE_X_BASE + i * 2);
+        bnr->color_curve_x[i] = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_BNR_COLOR_CURVE_X) + i * 2);
     }
     for (i = 0; i < ARRAY_SIZE(bnr->color_curve_y); i++) {
-        bnr->color_curve_y[i] = isp_read8(isp, XCISP_LITE_CTRL_ADDR_BNR_COLOR_CURVE_Y_BASE + i);
+        bnr->color_curve_y[i] = isp_read8(isp, ISP_CFG_ADDR(TOP_CFG_BNR_COLOR_CURVE_Y) + i);
     }
     return 0;
 }
@@ -811,22 +503,22 @@ static int isp_get_bnr (struct isp_state *isp, struct cisp_lite_bnr *bnr)
 static int isp_set_bnr (struct isp_state *isp, const struct cisp_lite_bnr *bnr)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     top_en = bnr->enabled ?
         (top_en |  TOP_ISP_EN_MASK_BNR) :
         (top_en & ~TOP_ISP_EN_MASK_BNR) ;
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, top_en);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), top_en);
     for (i = 0; i < ARRAY_SIZE(bnr->space_kernel_1); i++) {
-        isp_write8(isp, XCISP_LITE_CTRL_ADDR_BNR_SPACE_KERNEL_1_BASE + i, bnr->space_kernel_1[i]);
+        isp_write8(isp, ISP_CFG_ADDR(TOP_CFG_BNR_SPACE_KERNEL_1) + i, bnr->space_kernel_1[i]);
     }
     for (i = 0; i < ARRAY_SIZE(bnr->space_kernel_2); i++) {
-        isp_write8(isp, XCISP_LITE_CTRL_ADDR_BNR_SPACE_KERNEL_2_BASE + i, bnr->space_kernel_2[i]);
+        isp_write8(isp, ISP_CFG_ADDR(TOP_CFG_BNR_SPACE_KERNEL_2) + i, bnr->space_kernel_2[i]);
     }
     for (i = 0; i < ARRAY_SIZE(bnr->color_curve_x); i++) {
-        isp_write16(isp, XCISP_LITE_CTRL_ADDR_BNR_COLOR_CURVE_X_BASE + i * 2, bnr->color_curve_x[i]);
+        isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_BNR_COLOR_CURVE_X) + i * 2, bnr->color_curve_x[i]);
     }
     for (i = 0; i < ARRAY_SIZE(bnr->color_curve_y); i++) {
-        isp_write8(isp, XCISP_LITE_CTRL_ADDR_BNR_COLOR_CURVE_Y_BASE + i, bnr->color_curve_y[i]);
+        isp_write8(isp, ISP_CFG_ADDR(TOP_CFG_BNR_COLOR_CURVE_Y) + i, bnr->color_curve_y[i]);
     }
     dev_info(isp->dev, "BNR %s space_kernel_1 [%u,%u,%u,%u,%u,%u,%u,%u,%u] space_kernel_2 [%u,%u,%u,%u] color_curve_x [%u,%u,%u,%u,%u,%u,%u,%u,%u] color_curve_y [%u,%u,%u,%u,%u,%u,%u,%u,%u]",
             bnr->enabled ? "enable" : "disable",
@@ -846,20 +538,20 @@ static int isp_set_bnr (struct isp_state *isp, const struct cisp_lite_bnr *bnr)
 
 static int isp_get_dgain (struct isp_state *isp, struct cisp_lite_dgain *dgain)
 {
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     dgain->enabled = !!(top_en & TOP_ISP_EN_MASK_DGAIN);
-    dgain->gain = isp_read16(isp, XCISP_LITE_CTRL_ADDR_DGAIN_GAIN_DATA);
+    dgain->gain = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_DGAIN_GAIN));
     return 0;
 }
 
 static int isp_set_dgain (struct isp_state *isp, const struct cisp_lite_dgain *dgain)
 {
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     top_en = dgain->enabled ?
         (top_en |  TOP_ISP_EN_MASK_DGAIN) :
         (top_en & ~TOP_ISP_EN_MASK_DGAIN) ;
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, top_en);
-    isp_write16(isp, XCISP_LITE_CTRL_ADDR_DGAIN_GAIN_DATA, dgain->gain);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), top_en);
+    isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_DGAIN_GAIN), dgain->gain);
     dev_info(isp->dev, "DGAIN %s gain %u", dgain->enabled ? "enable" : "disable", dgain->gain);
     return 0;
 }
@@ -867,14 +559,14 @@ static int isp_set_dgain (struct isp_state *isp, const struct cisp_lite_dgain *d
 static int isp_get_lsc (struct isp_state *isp, struct cisp_lite_lsc *lsc)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     lsc->enabled = !!(top_en & TOP_ISP_EN_MASK_LSC);
-    lsc->grid_width = isp_read16(isp, XCISP_LITE_CTRL_ADDR_LSC_GRID_WIDTH_DATA);
-    lsc->grid_height = isp_read16(isp, XCISP_LITE_CTRL_ADDR_LSC_GRID_HEIGHT_DATA);
-    lsc->grid_width_mul = isp_read16(isp, XCISP_LITE_CTRL_ADDR_LSC_GRID_WIDTH_MUL_DATA);
-    lsc->grid_width_rshift = isp_read8(isp, XCISP_LITE_CTRL_ADDR_LSC_GRID_WIDTH_RSHIFT_DATA);
-    lsc->grid_height_mul = isp_read16(isp, XCISP_LITE_CTRL_ADDR_LSC_GRID_HEIGHT_MUL_DATA);
-    lsc->grid_height_rshift = isp_read8(isp, XCISP_LITE_CTRL_ADDR_LSC_GRID_HEIGHT_RSHIFT_DATA);
+    lsc->grid_width = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_LSC_GRID_WIDTH));
+    lsc->grid_height = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_LSC_GRID_HEIGHT));
+    lsc->grid_width_mul = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_LSC_GRID_WIDTH_MUL));
+    lsc->grid_width_rshift = isp_read8(isp, ISP_CFG_ADDR(TOP_CFG_LSC_GRID_WIDTH_RSHIFT));
+    lsc->grid_height_mul = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_LSC_GRID_HEIGHT_MUL));
+    lsc->grid_height_rshift = isp_read8(isp, ISP_CFG_ADDR(TOP_CFG_LSC_GRID_HEIGHT_RSHIFT));
     for (i = 0; i < ARRAY_SIZE(lsc->grid_gain_table); i++) {
         lsc->grid_gain_table[i] = isp_read16(isp, XCISP_LITE_CTRL_ADDR_LSC_GRID_GAIN_TABLE_BASE + i * 2);
     }
@@ -884,17 +576,17 @@ static int isp_get_lsc (struct isp_state *isp, struct cisp_lite_lsc *lsc)
 static int isp_set_lsc (struct isp_state *isp, const struct cisp_lite_lsc *lsc)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     top_en = lsc->enabled ?
         (top_en |  TOP_ISP_EN_MASK_LSC) :
         (top_en & ~TOP_ISP_EN_MASK_LSC) ;
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, top_en);
-    isp_write16(isp, XCISP_LITE_CTRL_ADDR_LSC_GRID_WIDTH_DATA, lsc->grid_width);
-    isp_write16(isp, XCISP_LITE_CTRL_ADDR_LSC_GRID_HEIGHT_DATA, lsc->grid_height);
-    isp_write16(isp, XCISP_LITE_CTRL_ADDR_LSC_GRID_WIDTH_MUL_DATA, lsc->grid_width_mul);
-    isp_write8(isp, XCISP_LITE_CTRL_ADDR_LSC_GRID_WIDTH_RSHIFT_DATA, lsc->grid_width_rshift);
-    isp_write16(isp, XCISP_LITE_CTRL_ADDR_LSC_GRID_HEIGHT_MUL_DATA, lsc->grid_height_mul);
-    isp_write8(isp, XCISP_LITE_CTRL_ADDR_LSC_GRID_HEIGHT_RSHIFT_DATA, lsc->grid_height_rshift);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), top_en);
+    isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_LSC_GRID_WIDTH), lsc->grid_width);
+    isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_LSC_GRID_HEIGHT), lsc->grid_height);
+    isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_LSC_GRID_WIDTH_MUL), lsc->grid_width_mul);
+    isp_write8(isp, ISP_CFG_ADDR(TOP_CFG_LSC_GRID_WIDTH_RSHIFT), lsc->grid_width_rshift);
+    isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_LSC_GRID_HEIGHT_MUL), lsc->grid_height_mul);
+    isp_write8(isp, ISP_CFG_ADDR(TOP_CFG_LSC_GRID_HEIGHT_RSHIFT), lsc->grid_height_rshift);
     for (i = 0; i < ARRAY_SIZE(lsc->grid_gain_table); i++) {
         isp_write16(isp, XCISP_LITE_CTRL_ADDR_LSC_GRID_GAIN_TABLE_BASE + i * 2, lsc->grid_gain_table[i]);
     }
@@ -917,18 +609,18 @@ static int isp_set_lsc (struct isp_state *isp, const struct cisp_lite_lsc *lsc)
 
 static int isp_get_demosaic (struct isp_state *isp, struct cisp_lite_demosaic *demosaic)
 {
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     demosaic->enabled   = !!(top_en & TOP_ISP_EN_MASK_DEMOSAIC);
     return 0;
 }
 
 static int isp_set_demosaic (struct isp_state *isp, const struct cisp_lite_demosaic *demosaic)
 {
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     top_en = demosaic->enabled ?
         (top_en |  TOP_ISP_EN_MASK_DEMOSAIC) :
         (top_en & ~TOP_ISP_EN_MASK_DEMOSAIC) ;
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, top_en);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), top_en);
     dev_info(isp->dev, "Demosaic %s", demosaic->enabled ? "enable" : "disable");
     return 0;
 }
@@ -936,10 +628,10 @@ static int isp_set_demosaic (struct isp_state *isp, const struct cisp_lite_demos
 static int isp_get_wb(struct isp_state *isp, struct cisp_lite_wb *wb)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     wb->enabled = !!(top_en & TOP_ISP_EN_MASK_WB);
     for (i = 0; i < ARRAY_SIZE(wb->gain); i++) {
-        wb->gain[i] = isp_read16(isp, XCISP_LITE_CTRL_ADDR_WB_GAIN_BASE + i * 2);
+        wb->gain[i] = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_WB_GAIN) + i * 2);
     }
     return 0;
 }
@@ -947,13 +639,13 @@ static int isp_get_wb(struct isp_state *isp, struct cisp_lite_wb *wb)
 static int isp_set_wb(struct isp_state *isp, const struct cisp_lite_wb *wb)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     top_en = wb->enabled ?
         (top_en |  TOP_ISP_EN_MASK_WB) :
         (top_en & ~TOP_ISP_EN_MASK_WB) ;
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, top_en);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), top_en);
     for (i = 0; i < ARRAY_SIZE(wb->gain); i++) {
-        isp_write16(isp, XCISP_LITE_CTRL_ADDR_WB_GAIN_BASE + i * 2, wb->gain[i]);
+        isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_WB_GAIN) + i * 2, wb->gain[i]);
     }
     dev_info(isp->dev, "WB %s gain [%u,%u,%u]",
             wb->enabled ? "enable" : "disable",
@@ -964,13 +656,13 @@ static int isp_set_wb(struct isp_state *isp, const struct cisp_lite_wb *wb)
 static int isp_get_ccm(struct isp_state *isp, struct cisp_lite_ccm *ccm)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     ccm->enabled = !!(top_en & TOP_ISP_EN_MASK_CCM);
     for (i = 0; i < ARRAY_SIZE(ccm->matrix); i++) {
-        ccm->matrix[i] = isp_read16(isp, XCISP_LITE_CTRL_ADDR_CCM_MATRIX_BASE + i * 2);
+        ccm->matrix[i] = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_CCM_MATRIX) + i * 2);
     }
     for (i = 0; i < ARRAY_SIZE(ccm->offset); i++) {
-        ccm->offset[i] = isp_read16(isp, XCISP_LITE_CTRL_ADDR_CCM_OFFSET_BASE + i * 2);
+        ccm->offset[i] = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_CCM_OFFSET) + i * 2);
     }
     return 0;
 }
@@ -978,16 +670,16 @@ static int isp_get_ccm(struct isp_state *isp, struct cisp_lite_ccm *ccm)
 static int isp_set_ccm(struct isp_state *isp, const struct cisp_lite_ccm *ccm)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     top_en = ccm->enabled ?
         (top_en |  TOP_ISP_EN_MASK_CCM) :
         (top_en & ~TOP_ISP_EN_MASK_CCM) ;
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, top_en);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), top_en);
     for (i = 0; i < ARRAY_SIZE(ccm->matrix); i++) {
-        isp_write16(isp, XCISP_LITE_CTRL_ADDR_CCM_MATRIX_BASE + i * 2, ccm->matrix[i]);
+        isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_CCM_MATRIX) + i * 2, ccm->matrix[i]);
     }
     for (i = 0; i < ARRAY_SIZE(ccm->offset); i++) {
-        isp_write16(isp, XCISP_LITE_CTRL_ADDR_CCM_OFFSET_BASE + i * 2, ccm->offset[i]);
+        isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_CCM_OFFSET) + i * 2, ccm->offset[i]);
     }
     dev_info(isp->dev, "CCM %s matrix [[%d,%d,%d],[%d,%d,%d],[%d,%d,%d]] offset [%d,%d,%d]",
             ccm->enabled ? "enable" : "disable",
@@ -1001,7 +693,7 @@ static int isp_set_ccm(struct isp_state *isp, const struct cisp_lite_ccm *ccm)
 static int isp_get_gamma(struct isp_state *isp, struct cisp_lite_gamma *gamma)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     gamma->enabled = !!(top_en & TOP_ISP_EN_MASK_GAMMA);
     for (i = 0; i < ARRAY_SIZE(gamma->lut_table); i ++) {
         gamma->lut_table[i] = isp_read8(isp, XCISP_LITE_CTRL_ADDR_GAMMA_LUT_TABLE_BASE + i);
@@ -1012,11 +704,11 @@ static int isp_get_gamma(struct isp_state *isp, struct cisp_lite_gamma *gamma)
 static int isp_set_gamma(struct isp_state *isp, const struct cisp_lite_gamma *gamma)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     top_en = gamma->enabled ?
         (top_en |  TOP_ISP_EN_MASK_GAMMA) :
         (top_en & ~TOP_ISP_EN_MASK_GAMMA) ;
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, top_en);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), top_en);
     for (i = 0; i < ARRAY_SIZE(gamma->lut_table); i ++) {
         isp_write8(isp, XCISP_LITE_CTRL_ADDR_GAMMA_LUT_TABLE_BASE + i, gamma->lut_table[i]);
     }
@@ -1035,18 +727,18 @@ static int isp_set_gamma(struct isp_state *isp, const struct cisp_lite_gamma *ga
 
 static int isp_get_csc(struct isp_state *isp, struct cisp_lite_csc *csc)
 {
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     csc->enabled = !!(top_en & TOP_ISP_EN_MASK_CSC);
     return 0;
 }
 
 static int isp_set_csc(struct isp_state *isp, const struct cisp_lite_csc *csc)
 {
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     top_en = csc->enabled ?
         (top_en |  TOP_ISP_EN_MASK_CSC) :
         (top_en & ~TOP_ISP_EN_MASK_CSC) ;
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, top_en);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), top_en);
     dev_info(isp->dev, "CSC %s", csc->enabled ? "enable" : "disable");
     return 0;
 }
@@ -1054,47 +746,39 @@ static int isp_set_csc(struct isp_state *isp, const struct cisp_lite_csc *csc)
 static int isp_get_yuvnr(struct isp_state *isp, struct cisp_lite_yuvnr *yuvnr)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     yuvnr->enabled = !!(top_en & TOP_ISP_EN_MASK_YUVNR);
     for (i = 0; i < ARRAY_SIZE(yuvnr->space_kernel); i ++) {
-        yuvnr->space_kernel[i] = isp_read8(isp, XCISP_LITE_CTRL_ADDR_YNR_SPACE_KERNEL_BASE + i);
+        yuvnr->space_kernel[i] = isp_read8(isp, ISP_CFG_ADDR(TOP_CFG_YNR_SPACE_KERNEL) + i);
     }
-    for (i = 0; i < ARRAY_SIZE(yuvnr->color_curve_x); i ++) {
-        yuvnr->color_curve_x[i] = isp_read16(isp, XCISP_LITE_CTRL_ADDR_YNR_COLOR_CURVE_X_BASE + i * 2);
+    for (i = 0; i < ARRAY_SIZE(yuvnr->color_weight_table); i ++) {
+        yuvnr->color_weight_table[i] = isp_read8(isp, XCISP_LITE_CTRL_ADDR_YNR_COLOR_WEIGHT_TABLE_BASE + i);
     }
-    for (i = 0; i < ARRAY_SIZE(yuvnr->color_curve_y); i ++) {
-        yuvnr->color_curve_y[i] = isp_read8(isp, XCISP_LITE_CTRL_ADDR_YNR_COLOR_CURVE_Y_BASE + i);
-    }
-    yuvnr->cnr_nr_level = isp_read8(isp, XCISP_LITE_CTRL_ADDR_YNR_CNR_LEVEL_DATA);
+    yuvnr->cnr_nr_level = isp_read8(isp, ISP_CFG_ADDR(TOP_CFG_YNR_CNR_LEVEL));
     return 0;
 }
 
 static int isp_set_yuvnr(struct isp_state *isp, const struct cisp_lite_yuvnr *yuvnr)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     top_en = yuvnr->enabled ?
         (top_en |  TOP_ISP_EN_MASK_YUVNR) :
         (top_en & ~TOP_ISP_EN_MASK_YUVNR) ;
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, top_en);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), top_en);
     for (i = 0; i < ARRAY_SIZE(yuvnr->space_kernel); i ++) {
-        isp_write8(isp, XCISP_LITE_CTRL_ADDR_YNR_SPACE_KERNEL_BASE + i, yuvnr->space_kernel[i]);
+        isp_write8(isp, ISP_CFG_ADDR(TOP_CFG_YNR_SPACE_KERNEL) + i, yuvnr->space_kernel[i]);
     }
-    for (i = 0; i < ARRAY_SIZE(yuvnr->color_curve_x); i ++) {
-        isp_write16(isp, XCISP_LITE_CTRL_ADDR_YNR_COLOR_CURVE_X_BASE + i * 2, yuvnr->color_curve_x[i]);
+    for (i = 0; i < ARRAY_SIZE(yuvnr->color_weight_table); i ++) {
+        isp_write8(isp, XCISP_LITE_CTRL_ADDR_YNR_COLOR_WEIGHT_TABLE_BASE + i, yuvnr->color_weight_table[i]);
     }
-    for (i = 0; i < ARRAY_SIZE(yuvnr->color_curve_y); i ++) {
-        isp_write8(isp, XCISP_LITE_CTRL_ADDR_YNR_COLOR_CURVE_Y_BASE + i, yuvnr->color_curve_y[i]);
-    }
-    isp_write8(isp, XCISP_LITE_CTRL_ADDR_YNR_CNR_LEVEL_DATA, yuvnr->cnr_nr_level);
-    dev_info(isp->dev, "YUVNR %s color_curve_x [%u,%u,%u,%u,%u,%u,%u,%u,%u] color_curve_y [%u,%u,%u,%u,%u,%u,%u,%u,%u]",
+    isp_write8(isp, ISP_CFG_ADDR(TOP_CFG_YNR_CNR_LEVEL), yuvnr->cnr_nr_level);
+    dev_info(isp->dev, "YUVNR %s cnr_nr_level %u lut[0,1,8,16,32,64]=[%u,%u,%u,%u,%u,%u]",
             yuvnr->enabled ? "enable" : "disable",
-            yuvnr->color_curve_x[0], yuvnr->color_curve_x[1], yuvnr->color_curve_x[2],
-            yuvnr->color_curve_x[3], yuvnr->color_curve_x[4], yuvnr->color_curve_x[5],
-            yuvnr->color_curve_x[6], yuvnr->color_curve_x[7], yuvnr->color_curve_x[8],
-            yuvnr->color_curve_y[0], yuvnr->color_curve_y[1], yuvnr->color_curve_y[2],
-            yuvnr->color_curve_y[3], yuvnr->color_curve_y[4], yuvnr->color_curve_y[5],
-            yuvnr->color_curve_y[6], yuvnr->color_curve_y[7], yuvnr->color_curve_y[8]);
+            yuvnr->cnr_nr_level,
+            yuvnr->color_weight_table[0], yuvnr->color_weight_table[1],
+            yuvnr->color_weight_table[8], yuvnr->color_weight_table[16],
+            yuvnr->color_weight_table[32], yuvnr->color_weight_table[64]);
     for (i = 0; i < 7; i ++) {
         dev_info(isp->dev, "YUVNR space_kernel %u [%u,%u,%u,%u,%u,%u,%u]", i * 7,
                     yuvnr->space_kernel[i*7 + 0],
@@ -1110,20 +794,20 @@ static int isp_set_yuvnr(struct isp_state *isp, const struct cisp_lite_yuvnr *yu
 
 static int isp_get_ee(struct isp_state *isp, struct cisp_lite_ee *ee)
 {
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     ee->enabled = !!(top_en & TOP_ISP_EN_MASK_EE);
-    ee->strength = isp_read8(isp, XCISP_LITE_CTRL_ADDR_EE_STRENGTH_DATA);
+    ee->strength = isp_read8(isp, ISP_CFG_ADDR(TOP_CFG_EE_STRENGTH));
     return 0;
 }
 
 static int isp_set_ee(struct isp_state *isp, const struct cisp_lite_ee *ee)
 {
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     top_en = ee->enabled ?
         (top_en |  TOP_ISP_EN_MASK_EE) :
         (top_en & ~TOP_ISP_EN_MASK_EE) ;
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, top_en);
-    isp_write8(isp, XCISP_LITE_CTRL_ADDR_EE_STRENGTH_DATA, ee->strength);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), top_en);
+    isp_write8(isp, ISP_CFG_ADDR(TOP_CFG_EE_STRENGTH), ee->strength);
     dev_info(isp->dev, "EE %s strength %u", ee->enabled ? "enable" : "disable", ee->strength);
     return 0;
 }
@@ -1131,10 +815,10 @@ static int isp_set_ee(struct isp_state *isp, const struct cisp_lite_ee *ee)
 static int isp_get_stat_ae_cfg(struct isp_state *isp, struct cisp_lite_stat_ae_cfg *ae_cfg)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     ae_cfg->enabled = !!(top_en & TOP_ISP_EN_MASK_STAT_AE);
     for (i = 0; i < ARRAY_SIZE(ae_cfg->rect); i ++) {
-        ae_cfg->rect[i] = isp_read16(isp, XCISP_LITE_CTRL_ADDR_STAT_AE_RECT_BASE + i * 2);
+        ae_cfg->rect[i] = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_STAT_AE_RECT) + i * 2);
     }
     return 0;
 }
@@ -1142,13 +826,13 @@ static int isp_get_stat_ae_cfg(struct isp_state *isp, struct cisp_lite_stat_ae_c
 static int isp_set_stat_ae_cfg(struct isp_state *isp, const struct cisp_lite_stat_ae_cfg *ae_cfg)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     top_en = ae_cfg->enabled ?
         (top_en |  TOP_ISP_EN_MASK_STAT_AE) :
         (top_en & ~TOP_ISP_EN_MASK_STAT_AE) ;
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, top_en);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), top_en);
     for (i = 0; i < ARRAY_SIZE(ae_cfg->rect); i ++) {
-        isp_write16(isp, XCISP_LITE_CTRL_ADDR_STAT_AE_RECT_BASE + i * 2, ae_cfg->rect[i]);
+        isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_STAT_AE_RECT) + i * 2, ae_cfg->rect[i]);
     }
     dev_info(isp->dev, "CFG_AE %s rect [%u,%u,%u,%u]",
             ae_cfg->enabled ? "enable" : "disable",
@@ -1159,16 +843,16 @@ static int isp_set_stat_ae_cfg(struct isp_state *isp, const struct cisp_lite_sta
 static int isp_get_stat_awb_cfg(struct isp_state *isp, struct cisp_lite_stat_awb_cfg *awb_cfg)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     awb_cfg->enabled = !!(top_en & TOP_ISP_EN_MASK_STAT_AWB);
     for (i = 0; i < ARRAY_SIZE(awb_cfg->rect); i ++) {
-        awb_cfg->rect[i] = isp_read16(isp, XCISP_LITE_CTRL_ADDR_STAT_AWB_RECT_BASE + i * 2);
+        awb_cfg->rect[i] = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_STAT_AWB_RECT) + i * 2);
     }
     for (i = 0; i < ARRAY_SIZE(awb_cfg->min_val); i ++) {
-        awb_cfg->min_val[i] = isp_read16(isp, XCISP_LITE_CTRL_ADDR_STAT_AWB_MIN_VAL_BASE + i * 2);
+        awb_cfg->min_val[i] = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_STAT_AWB_MIN_VAL) + i * 2);
     }
     for (i = 0; i < ARRAY_SIZE(awb_cfg->max_val); i ++) {
-        awb_cfg->max_val[i] = isp_read16(isp, XCISP_LITE_CTRL_ADDR_STAT_AWB_MAX_VAL_BASE + i * 2);
+        awb_cfg->max_val[i] = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_STAT_AWB_MAX_VAL) + i * 2);
     }
     return 0;
 }
@@ -1176,19 +860,19 @@ static int isp_get_stat_awb_cfg(struct isp_state *isp, struct cisp_lite_stat_awb
 static int isp_set_stat_awb_cfg(struct isp_state *isp, const struct cisp_lite_stat_awb_cfg *awb_cfg)
 {
     u32 i;
-    u32 top_en = isp_read32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA);
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
     top_en = awb_cfg->enabled ?
         (top_en |  TOP_ISP_EN_MASK_STAT_AWB) :
         (top_en & ~TOP_ISP_EN_MASK_STAT_AWB) ;
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_ENABLE_DATA, top_en);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), top_en);
     for (i = 0; i < ARRAY_SIZE(awb_cfg->rect); i ++) {
-        isp_write16(isp, XCISP_LITE_CTRL_ADDR_STAT_AWB_RECT_BASE + i * 2, awb_cfg->rect[i]);
+        isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_STAT_AWB_RECT) + i * 2, awb_cfg->rect[i]);
     }
     for (i = 0; i < ARRAY_SIZE(awb_cfg->min_val); i ++) {
-        isp_write16(isp, XCISP_LITE_CTRL_ADDR_STAT_AWB_MIN_VAL_BASE + i * 2, awb_cfg->min_val[i]);
+        isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_STAT_AWB_MIN_VAL) + i * 2, awb_cfg->min_val[i]);
     }
     for (i = 0; i < ARRAY_SIZE(awb_cfg->max_val); i ++) {
-        isp_write16(isp, XCISP_LITE_CTRL_ADDR_STAT_AWB_MAX_VAL_BASE + i * 2, awb_cfg->max_val[i]);
+        isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_STAT_AWB_MAX_VAL) + i * 2, awb_cfg->max_val[i]);
     }
     dev_info(isp->dev, "CFG_AWB %s rect [%u,%u,%u,%u] R [%u,%u] G [%u,%u], B [%u,%u]",
             awb_cfg->enabled ? "enable" : "disable",
@@ -1199,16 +883,47 @@ static int isp_set_stat_awb_cfg(struct isp_state *isp, const struct cisp_lite_st
     return 0;
 }
 
+static int isp_get_stat_af_cfg(struct isp_state *isp, struct cisp_lite_stat_af_cfg *af_cfg)
+{
+    u32 i;
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
+    af_cfg->enabled = !!(top_en & TOP_ISP_EN_MASK_STAT_AF);
+    for (i = 0; i < ARRAY_SIZE(af_cfg->rect); i ++) {
+        af_cfg->rect[i] = isp_read16(isp, ISP_CFG_ADDR(TOP_CFG_STAT_AF_RECT) + i * 2);
+    }
+    af_cfg->threshold = isp_read8(isp, ISP_CFG_ADDR(TOP_CFG_STAT_AF_THRESHOLD));
+    return 0;
+}
+
+static int isp_set_stat_af_cfg(struct isp_state *isp, const struct cisp_lite_stat_af_cfg *af_cfg)
+{
+    u32 i;
+    u32 top_en = isp_read32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE));
+    top_en = af_cfg->enabled ?
+        (top_en |  TOP_ISP_EN_MASK_STAT_AF) :
+        (top_en & ~TOP_ISP_EN_MASK_STAT_AF) ;
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_ENABLE), top_en);
+    for (i = 0; i < ARRAY_SIZE(af_cfg->rect); i ++) {
+        isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_STAT_AF_RECT) + i * 2, af_cfg->rect[i]);
+    }
+    isp_write8(isp, ISP_CFG_ADDR(TOP_CFG_STAT_AF_THRESHOLD), af_cfg->threshold);
+    dev_info(isp->dev, "CFG_AF %s rect [%u,%u,%u,%u] threshold %u",
+            af_cfg->enabled ? "enable" : "disable",
+            af_cfg->rect[0], af_cfg->rect[1], af_cfg->rect[2], af_cfg->rect[3],
+            af_cfg->threshold);
+    return 0;
+}
+
 static int isp_get_stat_ae_result(struct isp_state *isp, struct cisp_lite_stat_ae_result *ae_result)
 {
     u32 i;
     for (i = 0; i < ARRAY_SIZE(ae_result->cnt); i++) {
-        ae_result->cnt[i]  = isp_read32(isp, XCISP_LITE_CTRL_ADDR_STAT_AE_OUT_CNT_BASE + i * 8);
-        ae_result->cnt[i] |= (u64)isp_read32(isp, XCISP_LITE_CTRL_ADDR_STAT_AE_OUT_CNT_BASE + i * 8 + 4) << 32;
+        ae_result->cnt[i]  = isp_read32(isp, STAT_OUT_ADDR(TOP_STAT_AE_OUT_CNT) + i * 8);
+        ae_result->cnt[i] |= (u64)isp_read32(isp, STAT_OUT_ADDR(TOP_STAT_AE_OUT_CNT) + i * 8 + 4) << 32;
     }
     for (i = 0; i < ARRAY_SIZE(ae_result->sum); i++) {
-        ae_result->sum[i]  = isp_read32(isp, XCISP_LITE_CTRL_ADDR_STAT_AE_OUT_SUM_BASE + i * 8);
-        ae_result->sum[i] |= (u64)isp_read32(isp, XCISP_LITE_CTRL_ADDR_STAT_AE_OUT_SUM_BASE + i * 8 + 4) << 32;
+        ae_result->sum[i]  = isp_read32(isp, STAT_OUT_ADDR(TOP_STAT_AE_OUT_SUM) + i * 8);
+        ae_result->sum[i] |= (u64)isp_read32(isp, STAT_OUT_ADDR(TOP_STAT_AE_OUT_SUM) + i * 8 + 4) << 32;
     }
     for (i = 0; i < ARRAY_SIZE(ae_result->hist); i++) {
         ae_result->hist[i]  = isp_read32(isp, XCISP_LITE_CTRL_ADDR_STAT_AE_OUT_HIST_BASE + i * 8);
@@ -1221,19 +936,33 @@ static int isp_get_stat_awb_result(struct isp_state *isp, struct cisp_lite_stat_
 {
     u32 i;
     for (i = 0; i < ARRAY_SIZE(awb_result->cnt); i++) {
-        awb_result->cnt[i]  = isp_read32(isp, XCISP_LITE_CTRL_ADDR_STAT_AWB_OUT_CNT_BASE + i * 8);
-        awb_result->cnt[i] |= (u64)isp_read32(isp, XCISP_LITE_CTRL_ADDR_STAT_AWB_OUT_CNT_BASE + i * 8 + 4) << 32;
+        awb_result->cnt[i]  = isp_read32(isp, STAT_OUT_ADDR(TOP_STAT_AWB_OUT_CNT) + i * 8);
+        awb_result->cnt[i] |= (u64)isp_read32(isp, STAT_OUT_ADDR(TOP_STAT_AWB_OUT_CNT) + i * 8 + 4) << 32;
     }
     for (i = 0; i < ARRAY_SIZE(awb_result->sum); i++) {
-        awb_result->sum[i]  = isp_read32(isp, XCISP_LITE_CTRL_ADDR_STAT_AWB_OUT_SUM_BASE + i * 8);
-        awb_result->sum[i] |= (u64)isp_read32(isp, XCISP_LITE_CTRL_ADDR_STAT_AWB_OUT_SUM_BASE + i * 8 + 4) << 32;
+        awb_result->sum[i]  = isp_read32(isp, STAT_OUT_ADDR(TOP_STAT_AWB_OUT_SUM) + i * 8);
+        awb_result->sum[i] |= (u64)isp_read32(isp, STAT_OUT_ADDR(TOP_STAT_AWB_OUT_SUM) + i * 8 + 4) << 32;
+    }
+    return 0;
+}
+
+static int isp_get_stat_af_result(struct isp_state *isp, struct cisp_lite_stat_af_result *af_result)
+{
+    u32 i;
+    for (i = 0; i < ARRAY_SIZE(af_result->fv); i++) {
+        af_result->fv[i]  = isp_read32(isp, STAT_OUT_ADDR(TOP_STAT_AF_OUT_FV) + i * 8);
+        af_result->fv[i] |= (u64)isp_read32(isp, STAT_OUT_ADDR(TOP_STAT_AF_OUT_FV) + i * 8 + 4) << 32;
+    }
+    for (i = 0; i < ARRAY_SIZE(af_result->cnt); i++) {
+        af_result->cnt[i]  = isp_read32(isp, STAT_OUT_ADDR(TOP_STAT_AF_OUT_CNT) + i * 8);
+        af_result->cnt[i] |= (u64)isp_read32(isp, STAT_OUT_ADDR(TOP_STAT_AF_OUT_CNT) + i * 8 + 4) << 32;
     }
     return 0;
 }
 
 static int isp_set_vip_enable(struct isp_state *isp, u32 enable)
 {
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_VIP_ENABLE_DATA, enable);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_VIP0_ENABLE), enable);
     return 0;
 }
 
@@ -1241,15 +970,15 @@ static int isp_set_crop_rect(struct isp_state *isp, const u16 rect[4])
 {
     u32 i;
     for (i = 0; i < 4; i++) {
-        isp_write16(isp, XCISP_LITE_CTRL_ADDR_CROP_RECT_BASE + i * 2, rect[i]);
+        isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_VIP0_CROP_RECT) + i * 2, rect[i]);
     }
     return 0;
 }
 
 static int isp_set_dscale_mode(struct isp_state *isp, const u8 dscale_h, const u8 dscale_v)
 {
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_DSCALE_H_DATA, dscale_h & 3);
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_DSCALE_V_DATA, dscale_v & 3);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_VIP0_DSCALE_H), dscale_h & 3);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_VIP0_DSCALE_V), dscale_v & 3);
     return 0;
 }
 
@@ -1260,23 +989,23 @@ static int isp_set_osd(struct isp_state *isp, const u8 *bitmap, unsigned size, c
         isp_write8(isp, XCISP_LITE_CTRL_ADDR_OSD_RAM_BASE + i, bitmap[i]);
     }
     for (i = 0; i < 4; i++) {
-        isp_write16(isp, XCISP_LITE_CTRL_ADDR_OSD_RECT_BASE + i * 2, rect[i]);
+        isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_VIP0_OSD_RECT) + i * 2, rect[i]);
     }
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_OSD_COLOR_FG_DATA, color_fg);
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_OSD_COLOR_BG_DATA, color_bg);
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_OSD_BLEND_DATA, blend);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_VIP0_OSD_COLOR_FG), color_fg);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_VIP0_OSD_COLOR_BG), color_bg);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_VIP0_OSD_BLEND), blend);
     return 0;
 }
 
 // static int isp_set_yuv444to422_mode(struct isp_state *isp, const u8 mode)
 // {
-//     isp_write32(isp, XCISP_LITE_CTRL_ADDR_YUV444TO422_MODE_DATA, mode & 3);
+//     isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_VIP0_YUV444TO422_MODE), mode & 3);
 //     return 0;
 // }
 
 static int isp_set_vip_enable_1(struct isp_state *isp, u32 enable)
 {
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_VIP_ENABLE_1_DATA, enable);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_VIP1_ENABLE), enable);
     return 0;
 }
 
@@ -1284,15 +1013,15 @@ static int isp_set_crop_rect_1(struct isp_state *isp, const u16 rect[4])
 {
     u32 i;
     for (i = 0; i < 4; i++) {
-        isp_write16(isp, XCISP_LITE_CTRL_ADDR_CROP_RECT_1_BASE + i * 2, rect[i]);
+        isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_VIP1_CROP_RECT) + i * 2, rect[i]);
     }
     return 0;
 }
 
 static int isp_set_dscale_mode_1(struct isp_state *isp, const u8 dscale_h, const u8 dscale_v)
 {
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_DSCALE_H_1_DATA, dscale_h & 3);
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_DSCALE_V_1_DATA, dscale_v & 3);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_VIP1_DSCALE_H), dscale_h & 3);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_VIP1_DSCALE_V), dscale_v & 3);
     return 0;
 }
 
@@ -1303,17 +1032,17 @@ static int isp_set_osd_1(struct isp_state *isp, const u8 *bitmap, unsigned size,
         isp_write8(isp, XCISP_LITE_CTRL_ADDR_OSD_RAM_1_BASE + i, bitmap[i]);
     }
     for (i = 0; i < 4; i++) {
-        isp_write16(isp, XCISP_LITE_CTRL_ADDR_OSD_RECT_1_BASE + i * 2, rect[i]);
+        isp_write16(isp, ISP_CFG_ADDR(TOP_CFG_VIP1_OSD_RECT) + i * 2, rect[i]);
     }
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_OSD_COLOR_FG_1_DATA, color_fg);
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_OSD_COLOR_BG_1_DATA, color_bg);
-    isp_write32(isp, XCISP_LITE_CTRL_ADDR_OSD_BLEND_1_DATA, blend);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_VIP1_OSD_COLOR_FG), color_fg);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_VIP1_OSD_COLOR_BG), color_bg);
+    isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_VIP1_OSD_BLEND), blend);
     return 0;
 }
 
 // static int isp_set_yuv444to422_mode_1(struct isp_state *isp, const u8 mode)
 // {
-//     isp_write32(isp, XCISP_LITE_CTRL_ADDR_YUV444TO422_MODE_1_DATA, mode & 3);
+//     isp_write32(isp, ISP_CFG_ADDR(TOP_CFG_VIP1_YUV444TO422_MODE), mode & 3);
 //     return 0;
 // }
 
@@ -1458,8 +1187,24 @@ static struct cisp_lite_csc cfg_csc = {
 static struct cisp_lite_yuvnr cfg_yuvnr = {
     .enabled = 0,
     .space_kernel = {28,29,29,30,29,29,28,29,30,30,30,30,30,29,29,30,31,31,31,30,29,30,30,31,31,31,30,30,29,30,31,31,31,30,29,29,30,30,30,30,30,29,28,29,29,30,29,29,28},
-    .color_curve_x = {6,12,18,24,30,36,42,48,54},
-    .color_curve_y = {25,20,16,12,8,5,3,1,1},
+    .color_weight_table = {
+        31,31,31,31,31,31,25,25,25,25,25,25,20,20,20,20,
+        20,20,16,16,16,16,16,16,12,12,12,12,12,12, 8, 8,
+         8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3,
+         1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+    },
     .cnr_nr_level = 4
 };
 static struct cisp_lite_ee cfg_ee = {
@@ -1475,6 +1220,11 @@ static struct cisp_lite_stat_awb_cfg cfg_stat_awb = {
     .rect = {0, 0, 4096, 4096},
     .min_val = {0, 0, 0},
     .max_val = {4095, 4095, 4095}
+};
+static struct cisp_lite_stat_af_cfg cfg_stat_af = {
+    .enabled = 1,
+    .rect = {0, 0, 4096, 4096},
+    .threshold = 0
 };
 
 // init default params
@@ -1495,6 +1245,7 @@ static int isp_hw_init_default(struct isp_state *isp)
     isp_set_ee(isp, &cfg_ee);
     isp_set_stat_ae_cfg(isp, &cfg_stat_ae);
     isp_set_stat_awb_cfg(isp, &cfg_stat_awb);
+    isp_set_stat_af_cfg(isp, &cfg_stat_af);
     return 0;
 }
 
@@ -1558,6 +1309,9 @@ static int isp_config_g_volatile_ctrl(struct v4l2_ctrl *ctrl)
         break;
     case V4L2_CID_USER_CISP_LITE_STAT_AWB_CFG:
         ret = isp_get_stat_awb_cfg(isp, (struct cisp_lite_stat_awb_cfg*)ctrl->p_new.p_u8);
+        break;
+    case V4L2_CID_USER_CISP_LITE_STAT_AF_CFG:
+        ret = isp_get_stat_af_cfg(isp, (struct cisp_lite_stat_af_cfg*)ctrl->p_new.p_u8);
         break;
     default:
         dev_err(isp->dev, "Unrecognised control\n");
@@ -1640,6 +1394,9 @@ static int isp_config_s_ctrl(struct v4l2_ctrl *ctrl)
         break;
     case V4L2_CID_USER_CISP_LITE_STAT_AWB_CFG:
         ret = isp_set_stat_awb_cfg(isp, (struct cisp_lite_stat_awb_cfg*)ctrl->p_new.p_u8);
+        break;
+    case V4L2_CID_USER_CISP_LITE_STAT_AF_CFG:
+        ret = isp_set_stat_af_cfg(isp, (struct cisp_lite_stat_af_cfg*)ctrl->p_new.p_u8);
         break;
     default:
         dev_err(isp->dev, "Unrecognised control\n");
@@ -1746,6 +1503,11 @@ static const struct isp_config_custom_ctrl custom_ctrls[] = {
         .name    = "AWB_CFG",
         .id    = V4L2_CID_USER_CISP_LITE_STAT_AWB_CFG,
         .size    = sizeof(struct cisp_lite_stat_awb_cfg),
+        .flags  = 0
+    }, {
+        .name    = "AF_CFG",
+        .id    = V4L2_CID_USER_CISP_LITE_STAT_AF_CFG,
+        .size    = sizeof(struct cisp_lite_stat_af_cfg),
         .flags  = 0
     }
 };
@@ -1968,6 +1730,7 @@ static void isp_stat_send_measurement(struct isp_stat_node *node)
 
         isp_get_stat_ae_result(isp, &stat_result->ae);
         isp_get_stat_awb_result(isp, &stat_result->awb);
+        isp_get_stat_af_result(isp, &stat_result->af);
 
         vb2_set_plane_payload(&buffer->vb.vb2_buf, 0, sizeof(struct cisp_lite_stat_result));
         buffer->vb.sequence = frame_sequence;
@@ -2232,6 +1995,7 @@ static void isp_stop_stream(struct isp_state *isp)
     isp_get_ee(isp, &cfg_ee);
     isp_get_stat_ae_cfg(isp, &cfg_stat_ae);
     isp_get_stat_awb_cfg(isp, &cfg_stat_awb);
+    isp_get_stat_af_cfg(isp, &cfg_stat_af);
 
     // reset
     if (isp->rst_gpio) {
@@ -2257,6 +2021,7 @@ static void isp_stop_stream(struct isp_state *isp)
     isp_set_ee(isp, &cfg_ee);
     isp_set_stat_ae_cfg(isp, &cfg_stat_ae);
     isp_set_stat_awb_cfg(isp, &cfg_stat_awb);
+    isp_set_stat_af_cfg(isp, &cfg_stat_af);
 }
 
 // static void isp_queue_event_frame_sync(struct isp_state *isp, u32 frame_seq)
