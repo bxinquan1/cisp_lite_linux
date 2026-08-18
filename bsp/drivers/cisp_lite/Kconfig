@@ -13,6 +13,16 @@ config VIDEO_AR1335
 	  This is a Video4Linux2 sensor driver for the Aptina
 	  AR1335 camera.
 
+config VIDEO_VCM_DW9790A
+	tristate "dongwoon dw9790a-vcm driver support"
+	depends on I2C && VIDEO_V4L2
+	select MEDIA_CONTROLLER
+	select VIDEO_V4L2_SUBDEV_API
+	select V4L2_FWNODE
+	default m
+	help
+	  This is a Video4Linux2 focus driver for the DW9790A
+
 endif # VIDEO_V4L2
 
 if VIDEO_XILINX

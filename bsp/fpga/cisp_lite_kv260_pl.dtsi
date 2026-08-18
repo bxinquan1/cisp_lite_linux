@@ -118,12 +118,17 @@
 						reg = <1>;
 						#address-cells = <1>;
 						#size-cells = <0>;
+						dw9790a: vcm@0c {
+							compatible = "dongwoon,dw9790a-vcm";
+							reg = <0x0c>;
+						};
 						ar1335: camera@36 {
 							compatible = "aptina,ar1335";
 							reg = <0x36>;
 							clocks = <&ref_clk_48M>;
 							clock-names = "xclk";
 							pwdn-gpios = <&gpio_slice_axi_gpio 8 1>;
+							lens-focus = <&dw9790a>;
 							port {
 								ar1335_csi2_out: endpoint {
 									remote-endpoint = <&mipi_rx_ias1_in>;
