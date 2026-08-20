@@ -6982,6 +6982,35 @@ index e10af3f74..cb92e654d 100644
  
  /*Frame Length Line*/
  #define IMX219_FLL_MIN			0x08a6
+diff --git a/linux-xlnx-xilinx-v2022.1/drivers/media/mc/mc-entity.c b/linux-xlnx-xilinx-v2022.1/drivers/media/mc/mc-entity.c
+index 13ae964f2..d469702ca 100644
+--- a/linux-xlnx-xilinx-v2022.1/drivers/media/mc/mc-entity.c
++++ b/linux-xlnx-xilinx-v2022.1/drivers/media/mc/mc-entity.c
+@@ -1061,3 +1061,24 @@ void media_remove_intf_links(struct media_interface *intf)
+ 	mutex_unlock(&mdev->graph_mutex);
+ }
+ EXPORT_SYMBOL_GPL(media_remove_intf_links);
++
++struct media_link *media_create_ancillary_link(struct media_entity *primary,
++					       struct media_entity *ancillary)
++{
++	struct media_link *link;
++
++	link = media_add_link(&primary->links);
++	if (!link)
++		return ERR_PTR(-ENOMEM);
++
++	link->gobj0 = &primary->graph_obj;
++	link->gobj1 = &ancillary->graph_obj;
++	link->flags = MEDIA_LNK_FL_IMMUTABLE | MEDIA_LNK_FL_ENABLED |
++		      MEDIA_LNK_FL_ANCILLARY_LINK;
++
++	media_gobj_create(primary->graph_obj.mdev, MEDIA_GRAPH_LINK,
++			  &link->graph_obj);
++
++	return link;
++}
++EXPORT_SYMBOL_GPL(media_create_ancillary_link);
 diff --git a/linux-xlnx-xilinx-v2022.1/drivers/media/platform/xilinx/xilinx-dma.c b/linux-xlnx-xilinx-v2022.1/drivers/media/platform/xilinx/xilinx-dma.c
 index b72d22b25..baab62323 100644
 --- a/linux-xlnx-xilinx-v2022.1/drivers/media/platform/xilinx/xilinx-dma.c
@@ -7237,6 +7266,52 @@ index 42a6fc89b..30b39ea06 100644
  	case V4L2_PIX_FMT_XV15:
  	case V4L2_PIX_FMT_XV20:
  	case V4L2_PIX_FMT_X403:
+diff --git a/linux-xlnx-xilinx-v2022.1/drivers/media/v4l2-core/v4l2-async.c b/linux-xlnx-xilinx-v2022.1/drivers/media/v4l2-core/v4l2-async.c
+index cd9e78c63..457a453c6 100644
+--- a/linux-xlnx-xilinx-v2022.1/drivers/media/v4l2-core/v4l2-async.c
++++ b/linux-xlnx-xilinx-v2022.1/drivers/media/v4l2-core/v4l2-async.c
+@@ -275,6 +275,27 @@ v4l2_async_notifier_try_complete(struct v4l2_async_notifier *notifier)
+ static int
+ v4l2_async_notifier_try_all_subdevs(struct v4l2_async_notifier *notifier);
+ 
++static int v4l2_async_create_ancillary_links(struct v4l2_async_notifier *n,
++					     struct v4l2_subdev *sd)
++{
++#if IS_ENABLED(CONFIG_MEDIA_CONTROLLER)
++	struct media_link *link;
++
++	if (sd->entity.function != MEDIA_ENT_F_LENS &&
++	    sd->entity.function != MEDIA_ENT_F_FLASH)
++		return 0;
++
++	if (!n->sd)
++		return 0;
++
++	link = media_create_ancillary_link(&n->sd->entity, &sd->entity);
++
++	return IS_ERR(link) ? PTR_ERR(link) : 0;
++#else
++	return 0;
++#endif
++}
++
+ static int v4l2_async_match_notify(struct v4l2_async_notifier *notifier,
+ 				   struct v4l2_device *v4l2_dev,
+ 				   struct v4l2_subdev *sd,
+@@ -293,6 +314,13 @@ static int v4l2_async_match_notify(struct v4l2_async_notifier *notifier,
+ 		return ret;
+ 	}
+ 
++	ret = v4l2_async_create_ancillary_links(notifier, sd);
++	if (ret < 0) {
++		v4l2_async_notifier_call_unbind(notifier, sd, asd);
++		v4l2_device_unregister_subdev(sd);
++		return ret;
++	}
++
+ 	/* Remove from the waiting list */
+ 	list_del(&asd->list);
+ 	sd->asd = asd;
 diff --git a/linux-xlnx-xilinx-v2022.1/drivers/staging/Kconfig b/linux-xlnx-xilinx-v2022.1/drivers/staging/Kconfig
 index 1f3f32e4c..70b9b3beb 100644
 --- a/linux-xlnx-xilinx-v2022.1/drivers/staging/Kconfig
@@ -7261,3 +7336,38 @@ index eea137742..da5b654ef 100644
 +obj-$(CONFIG_ALLEGRO)		+= allegro/
 +obj-y                       += cisp_lite/
 +
+diff --git a/linux-xlnx-xilinx-v2022.1/include/media/media-entity.h b/linux-xlnx-xilinx-v2022.1/include/media/media-entity.h
+index c3abff449..22c4a5a94 100644
+--- a/linux-xlnx-xilinx-v2022.1/include/media/media-entity.h
++++ b/linux-xlnx-xilinx-v2022.1/include/media/media-entity.h
+@@ -1099,6 +1099,18 @@ void __media_remove_intf_links(struct media_interface *intf);
+  */
+ void media_remove_intf_links(struct media_interface *intf);
+ 
++/**
++ * media_create_ancillary_link() - create an ancillary link between two entities
++ * @primary: pointer to the primary &media_entity
++ * @ancillary: pointer to the ancillary &media_entity
++ *
++ * Create an ancillary link between two entities that form a single logical unit,
++ * such as a camera sensor and its lens.
++ */
++struct media_link *
++media_create_ancillary_link(struct media_entity *primary,
++			    struct media_entity *ancillary);
++
+ /**
+  * media_entity_call - Calls a struct media_entity_operations operation on
+  *	an entity
+diff --git a/linux-xlnx-xilinx-v2022.1/include/uapi/linux/media.h b/linux-xlnx-xilinx-v2022.1/include/uapi/linux/media.h
+index 200fa8462..d6ac3d7ef 100644
+--- a/linux-xlnx-xilinx-v2022.1/include/uapi/linux/media.h
++++ b/linux-xlnx-xilinx-v2022.1/include/uapi/linux/media.h
+@@ -226,6 +226,7 @@ struct media_pad_desc {
+ #define MEDIA_LNK_FL_LINK_TYPE			(0xf << 28)
+ #  define MEDIA_LNK_FL_DATA_LINK		(0 << 28)
+ #  define MEDIA_LNK_FL_INTERFACE_LINK		(1 << 28)
++#  define MEDIA_LNK_FL_ANCILLARY_LINK		(2U << 28)
+ 
+ struct media_link_desc {
+ 	struct media_pad_desc source;

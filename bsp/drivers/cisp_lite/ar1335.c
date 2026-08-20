@@ -1661,9 +1661,9 @@ static int ar1335_probe(struct i2c_client *client)
 		goto power_off;
 	}
 
-	ret = v4l2_async_register_subdev(sd);
+	ret = v4l2_async_register_subdev_sensor(sd);
 	if (ret < 0) {
-		dev_err(dev, "v4l2 async register subdev fail");
+		dev_err(dev, "v4l2 async register subdev sensor fail");
 		goto power_off;
 	}
 
@@ -1696,7 +1696,6 @@ static int ar1335_remove(struct i2c_client *client)
 	v4l2_async_unregister_subdev(&sensor->sd);
 	media_entity_cleanup(&sensor->sd.entity);
 	v4l2_ctrl_handler_free(&sensor->ctrls);
-	v4l2_device_unregister_subdev(sd);
 	pm_runtime_disable(&client->dev);
 	mutex_destroy(&sensor->lock);
 

@@ -28,17 +28,20 @@
 #define DW9790A_CTL_START		0x00
 #define DW9790A_CTL_POWER_DOWN		0x01
 /*
- * DW9790A DAC is a 16-bit value at 0x03~0x04.
+ * DW9790A DAC is a 16-bit value at 0x00~0x01 (not 0x03~0x04 like DW9807).
  * focus_pos (10-bit) occupies bits [15:6]: word = focus_pos << 6
+ *
+ * Init + set position (verified on hardware):
+ *   i2ctransfer -y N -f w2@0x0c 0x02 0x00
+ *   i2ctransfer -y N -f w3@0x0c 0x00 0x2d 0x00   # e.g. code 180 << 6
  */
-#define DW9790A_MSB_ADDR		0x03
-#define DW9790A_LSB_ADDR		0x04
+#define DW9790A_MSB_ADDR		0x00
+#define DW9790A_LSB_ADDR		0x01
 #define DW9790A_POS_SHIFT		6
 
 struct dw9790a_device {
 	struct v4l2_ctrl_handler ctrls_vcm;
 	struct v4l2_subdev sd;
-	struct v4l2_device v4l2_dev;
 	u16 current_val;
 };
 
@@ -56,7 +59,7 @@ static int dw9790a_set_dac(struct i2c_client *client, u16 data)
 	};
 	int ret;
 
-	/* Write VCM position to registers 0x03~0x04, bits [15:6] */
+	/* Write VCM position to registers 0x00~0x01, bits [15:6] */
 	ret = i2c_master_send(client, tx_data, sizeof(tx_data));
 	if (ret < 0) {
 		dev_err(&client->dev,
@@ -107,7 +110,7 @@ static const struct v4l2_subdev_ops dw9790a_ops = { };
 
 static void dw9790a_subdev_cleanup(struct dw9790a_device *dw9790a_dev)
 {
-	v4l2_device_unregister(&dw9790a_dev->v4l2_dev);
+	v4l2_async_unregister_subdev(&dw9790a_dev->sd);
 	v4l2_ctrl_handler_free(&dw9790a_dev->ctrls_vcm);
 	media_entity_cleanup(&dw9790a_dev->sd.entity);
 }
@@ -157,24 +160,9 @@ static int dw9790a_probe(struct i2c_client *client)
 
 	dw9790a_dev->sd.entity.function = MEDIA_ENT_F_LENS;
 
-	/*
-	 * Register a local v4l2_device and create /dev/v4l-subdevX here.
-	 * v4l2_async_register_subdev() only parks the subdev on the async
-	 * waiting list; a CSI/ISP notifier must bind it before a node appears.
-	 * This platform does not bind the lens that way.
-	 */
-	rval = v4l2_device_register(&client->dev, &dw9790a_dev->v4l2_dev);
-	if (rval)
+	rval = v4l2_async_register_subdev(&dw9790a_dev->sd);
+	if (rval < 0)
 		goto err_cleanup;
-
-	rval = v4l2_device_register_subdev(&dw9790a_dev->v4l2_dev,
-					   &dw9790a_dev->sd);
-	if (rval)
-		goto err_v4l2;
-
-	rval = v4l2_device_register_subdev_nodes(&dw9790a_dev->v4l2_dev);
-	if (rval)
-		goto err_subdev;
 
 	pm_runtime_set_active(&client->dev);
 	pm_runtime_enable(&client->dev);
@@ -183,10 +171,6 @@ static int dw9790a_probe(struct i2c_client *client)
 	dev_info(&client->dev, "DW9790A VCM registered\n");
 	return 0;
 
-err_subdev:
-	v4l2_device_unregister_subdev(&dw9790a_dev->sd);
-err_v4l2:
-	v4l2_device_unregister(&dw9790a_dev->v4l2_dev);
 err_cleanup:
 	v4l2_ctrl_handler_free(&dw9790a_dev->ctrls_vcm);
 	media_entity_cleanup(&dw9790a_dev->sd.entity);

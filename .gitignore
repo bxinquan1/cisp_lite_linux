@@ -34,12 +34,6 @@
 *.dtb
 *.dtbo
 
-# patch
-linux-xlnx-xilinx-v2022.1/arch/arm64/configs/xilinx_zynqmp_defconfig
-linux-xlnx-xilinx-v2022.1/drivers/media/platform/xilinx/xilinx-dma.c
-linux-xlnx-xilinx-v2022.1/drivers/staging/Kconfig
-linux-xlnx-xilinx-v2022.1/drivers/staging/Makefile
-
 # symbol file
 linux-xlnx-xilinx-v2022.1/drivers/staging/allegro
 linux-xlnx-xilinx-v2022.1/drivers/staging/cisp_lite
