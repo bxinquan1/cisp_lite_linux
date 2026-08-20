@@ -5,17 +5,21 @@
  * Raspberry Pi VC4/BCM2835 ISP IPA.
  */
 
+#include <algorithm>
 #include <string.h>
 #include <sys/mman.h>
 
 #include <linux/cisp-lite.h>
+#include <linux/v4l2-controls.h>
 
 #include <libcamera/base/log.h>
 #include <libcamera/base/span.h>
 #include <libcamera/control_ids.h>
+#include <libcamera/geometry.h>
 #include <libcamera/ipa/ipa_module_info.h>
 
 #include "common/ipa_base.h"
+#include "controller/af_algorithm.h"
 #include "controller/af_status.h"
 #include "controller/agc_algorithm.h"
 #include "controller/alsc_status.h"
@@ -77,6 +81,8 @@ private:
 	void applyDPC(const struct DpcStatus *dpcStatus, ControlList &ctrls);
 	void applyLS(const struct AlscStatus *lsStatus, ControlList &ctrls);
 	void applyAF(const struct AfStatus *afStatus, ControlList &lensCtrls);
+	void applyAfStatsCfg(ControlList &ctrls,
+			     Span<const Rectangle> windows = {});
 	// void resampleTable(uint16_t dest[], const std::vector<double> &src, int destW, int destH);
 
 	/* VC4 ISP controls. */
@@ -105,9 +111,37 @@ int32_t IpaVc4::platformInit([[maybe_unused]] const InitParams &params, [[maybe_
 	return 0;
 }
 
-int32_t IpaVc4::platformStart([[maybe_unused]] const ControlList &controls,
+int32_t IpaVc4::platformStart(const ControlList &controls,
 			      [[maybe_unused]] StartResult *result)
 {
+	RPiController::AfAlgorithm *af = dynamic_cast<RPiController::AfAlgorithm *>(
+		controller_.getAlgorithm("af"));
+	if (!af) {
+		LOG(IPARPI, Warning)
+			<< "No rpi.af in tuning file — AF stats only, lens will not move";
+		return 0;
+	}
+
+	/*
+	 * Shared rpi.af (same as PiSP) defaults to Manual and will not hunt
+	 * until AfModeAuto/Continuous. CISP has no PDAF, so start a CDAF scan
+	 * unless the application already chose a mode.
+	 */
+	if (!controls.contains(controls::AF_MODE) &&
+	    af->getMode() == RPiController::AfAlgorithm::AfModeManual)
+		af->setMode(RPiController::AfAlgorithm::AfModeContinuous);
+
+	if (!af->getLensPosition()) {
+		int32_t hwpos = 0;
+		if (af->setLensPosition(af->getDefaultLensPosition(), &hwpos, true)) {
+			ControlList lensCtrls(lensCtrls_);
+			lensCtrls.set(V4L2_CID_FOCUS_ABSOLUTE, hwpos);
+			if (!lensCtrls.empty())
+				setLensControls.emit(lensCtrls);
+			LOG(IPARPI, Debug) << "AF start lens pos " << hwpos;
+		}
+	}
+
 	return 0;
 }
 
@@ -140,6 +174,9 @@ int32_t IpaVc4::platformConfigure(const ConfigParams &params, [[maybe_unused]] C
 			}
 		}
 	}
+
+	/* Program the single CISP AF ROI (default: centre window). */
+	applyAfStatsCfg(ctrls_);
 
 	return 0;
 }
@@ -229,6 +266,14 @@ RPiController::StatisticsPtr IpaVc4::platformProcessStats(Span<uint8_t> mem)
 		LOG(IPARPI, Debug) << "STAT_AWB sum[" << i << "]:" << stats->awb.sum[i] << " cnt[" << i << "]:" << stats->awb.cnt[i] \
 			<< " avg[" << i << "]:" << (float)stats->awb.sum[i] / stats->awb.cnt[i];
 	}
+	uint64_t fv = stats->af.fv[0] + stats->af.fv[1];
+	uint64_t cnt = stats->af.cnt[0] + stats->af.cnt[1];
+	uint64_t fom = cnt ? fv / cnt : 0;
+	LOG(IPARPI, Debug) << "STAT_AF  fv_h:" << stats->af.fv[0]
+			   << " fv_v:" << stats->af.fv[1]
+			   << " cnt_h:" << stats->af.cnt[0]
+			   << " cnt_v:" << stats->af.cnt[1]
+			   << " fom:" << fom;
 #if 0
 	for (i = 0; i < CISP_LITE_AE_HIST_BIN_NUM; i++) {
 		LOG(IPARPI, Debug) << "STAT_AE  hist[" << i << "]:" << stats->ae.hist[i] << "," << stats->ae.hist[CISP_LITE_AE_HIST_BIN_NUM*1+i] \
@@ -295,6 +340,13 @@ RPiController::StatisticsPtr IpaVc4::platformProcessStats(Span<uint8_t> mem)
 		statistics->agcRegions.setFloating(0, { fullImage, countedSum, notCountedSum });
 	}
 
+	/*
+	 * CISP AF is a single ROI. Mean squared gradient is the CDAF FoM,
+	 * independent of ROI size: (FV_H + FV_V) / (CNT_H + CNT_V).
+	 */
+	statistics->focusRegions.init({ 1, 1 });
+	statistics->focusRegions.set(0, { fom, 0, 0 });
+
 	return statistics;
 }
 
@@ -329,6 +381,10 @@ void IpaVc4::handleControls(const ControlList &controls)
 				sdn->setMode(mode->second);
 			break;
 		}
+
+		case controls::AF_WINDOWS:
+			applyAfStatsCfg(ctrls_, ctrl.second.get<Span<const Rectangle>>());
+			break;
 		}
 	}
 }
@@ -485,6 +541,7 @@ void IpaVc4::applyDenoise(const struct DenoiseStatus *denoiseStatus, ControlList
 					    sizeof(bnr) });
 	ctrls.set(V4L2_CID_USER_CISP_LITE_BNR, c);
 
+	/* table[|ΔY|] equivalent of old 9-point curve {6,12,18,24,30,36,42,48,54}/{25,20,16,12,8,5,3,1,1} */
 	struct cisp_lite_yuvnr yuvnr = {
 	    .enabled = 0,
 	    .space_kernel = {
@@ -622,8 +679,69 @@ void IpaVc4::applyLS(const struct AlscStatus *lsStatus, ControlList &ctrls)
 	ctrls.set(V4L2_CID_USER_CISP_LITE_LSC, c);
 }
 
-void IpaVc4::applyAF(const struct AfStatus * /*afStatus*/, ControlList &/*lensCtrls*/)
+void IpaVc4::applyAfStatsCfg(ControlList &ctrls, Span<const Rectangle> windows)
 {
+	if (ispCtrls_.find(V4L2_CID_USER_CISP_LITE_STAT_AF_CFG) == ispCtrls_.end())
+		return;
+
+	const unsigned int width = mode_.width;
+	const unsigned int height = mode_.height;
+	if (!width || !height)
+		return;
+
+	Rectangle roi;
+
+	if (!windows.empty()) {
+		int x0 = windows[0].x;
+		int y0 = windows[0].y;
+		int x1 = windows[0].x + static_cast<int>(windows[0].width);
+		int y1 = windows[0].y + static_cast<int>(windows[0].height);
+
+		for (const Rectangle &w : windows) {
+			x0 = std::min(x0, w.x);
+			y0 = std::min(y0, w.y);
+			x1 = std::max(x1, w.x + static_cast<int>(w.width));
+			y1 = std::max(y1, w.y + static_cast<int>(w.height));
+		}
+
+		roi = Rectangle(x0, y0,
+				static_cast<unsigned int>(std::max(0, x1 - x0)),
+				static_cast<unsigned int>(std::max(0, y1 - y0)));
+		roi = roi.boundedTo(Rectangle(0, 0, width, height));
+	}
+
+	if (roi.isNull()) {
+		/* Match rpi.af default: middle 1/2 width, middle 1/3 height. */
+		roi.x = static_cast<int>(width / 4);
+		roi.y = static_cast<int>(height / 3);
+		roi.width = width / 2;
+		roi.height = height / 3;
+	}
+
+	struct cisp_lite_stat_af_cfg afCfg = {};
+	afCfg.enabled = 1;
+	afCfg.threshold = 0;
+	afCfg.rect[0] = roi.x;
+	afCfg.rect[1] = roi.y;
+	afCfg.rect[2] = roi.width;
+	afCfg.rect[3] = roi.height;
+
+	ControlValue c(Span<const uint8_t>{
+		reinterpret_cast<uint8_t *>(&afCfg), sizeof(afCfg) });
+	ctrls.set(V4L2_CID_USER_CISP_LITE_STAT_AF_CFG, c);
+
+	LOG(IPARPI, Debug) << "AF stats ROI [" << roi.x << "," << roi.y
+			   << "," << roi.width << "x" << roi.height << "]";
+}
+
+void IpaVc4::applyAF(const struct AfStatus *afStatus, ControlList &lensCtrls)
+{
+	if (!afStatus->lensSetting)
+		return;
+
+	int32_t hwpos = afStatus->lensSetting.value();
+	lensCtrls.set(V4L2_CID_FOCUS_ABSOLUTE, hwpos);
+	LOG(IPARPI, Debug) << "AF focus_pos " << hwpos;
 }
 
 #if 0

@@ -37,7 +37,7 @@ const std::map<std::string, Controller::HardwareConfig> &hardwareConfigMap()
 				.agcZoneWeights = { 15 , 1 },
 				.awbRegions = { 16, 12 },
 				.cacRegions = { 0, 0 },
-				.focusRegions = { 0, 0 },
+				.focusRegions = { 1, 1 },
 				.numHistogramBins = 256,
 				.numGammaPoints = 33,
 				.pipelineWidth = 12,
