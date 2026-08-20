@@ -98,16 +98,6 @@ static const struct xvip_video_format xvip_video_formats[] = {
 	  1, 8, V4L2_PIX_FMT_GREY, 1, 1, 1, 1 },
 	{ XVIP_VF_Y_GREY, 10, NULL, MEDIA_BUS_FMT_Y10_1X10,
 	  1, 32, V4L2_PIX_FMT_XY10, 1, 1, 1, 1 },
-#if 1 //XXX by bxq
-	{ XVIP_VF_Y_GREY, 10, NULL, MEDIA_BUS_FMT_SRGGB10_1X10,
-	  1, 32, V4L2_PIX_FMT_SRGGB10, 1, 1, 1, 1 },
-	{ XVIP_VF_Y_GREY, 10, NULL, MEDIA_BUS_FMT_SGRBG10_1X10,
-	  1, 32, V4L2_PIX_FMT_SGRBG10, 1, 1, 1, 1 },
-	{ XVIP_VF_Y_GREY, 10, NULL, MEDIA_BUS_FMT_SGBRG10_1X10,
-	  1, 32, V4L2_PIX_FMT_SGBRG10, 1, 1, 1, 1 },
-	{ XVIP_VF_Y_GREY, 10, NULL, MEDIA_BUS_FMT_SBGGR10_1X10,
-	  1, 32, V4L2_PIX_FMT_SBGGR10, 1, 1, 1, 1 },
-#endif
 	{ XVIP_VF_Y_GREY, 12, NULL, MEDIA_BUS_FMT_Y12_1X12,
 	  1, 12, V4L2_PIX_FMT_XY12, 1, 1, 1, 1 },
 	{ XVIP_VF_Y_GREY, 16, NULL, MEDIA_BUS_FMT_Y16_1X16,
@@ -204,12 +194,6 @@ void xvip_bpl_scaling_factor(u32 fourcc, u32 *numerator, u32 *denominator)
 {
 	switch (fourcc) {
 	case V4L2_PIX_FMT_XY10:
-#if 1 //XXX by bxq
-	case V4L2_PIX_FMT_SRGGB10:
-	case V4L2_PIX_FMT_SGRBG10:
-	case V4L2_PIX_FMT_SGBRG10:
-	case V4L2_PIX_FMT_SBGGR10:
-#endif
 	case V4L2_PIX_FMT_XV15:
 	case V4L2_PIX_FMT_XV20:
 	case V4L2_PIX_FMT_X403:
@@ -251,12 +235,6 @@ void xvip_width_padding_factor(u32 fourcc, u32 *numerator, u32 *denominator)
 {
 	switch (fourcc) {
 	case V4L2_PIX_FMT_XY10:
-#if 1 //XXX by bxq
-	case V4L2_PIX_FMT_SRGGB10:
-	case V4L2_PIX_FMT_SGRBG10:
-	case V4L2_PIX_FMT_SGBRG10:
-	case V4L2_PIX_FMT_SBGGR10:
-#endif
 	case V4L2_PIX_FMT_XV15:
 	case V4L2_PIX_FMT_XV20:
 	case V4L2_PIX_FMT_X403:

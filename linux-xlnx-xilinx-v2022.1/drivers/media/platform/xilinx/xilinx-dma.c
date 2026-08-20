@@ -271,7 +271,7 @@ static void xvip_dma_complete(void *param)
 	struct xvip_dma_buffer *buf = param;
 	struct xvip_dma *dma = buf->dma;
 	int i, sizeimage;
-	u32 fid = 0;
+	u32 fid;
 	int status;
 
 	spin_lock(&dma->queued_lock);
@@ -510,11 +510,9 @@ static void xvip_dma_buffer_queue(struct vb2_buffer *vb)
 	 * Low latency capture: Give descriptor callback at start of
 	 * processing the descriptor
 	 */
-#if 0 //XXX by bxq
 	if (dma->low_latency_cap)
 		xilinx_xdma_set_earlycb(dma->dma, desc,
 					EARLY_CALLBACK_START_DESC);
-#endif
 	dmaengine_submit(desc);
 
 	if (vb2_is_streaming(&dma->queue))
@@ -563,14 +561,8 @@ static int xvip_dma_start_streaming(struct vb2_queue *vq, unsigned int count)
 	 * We dont't want to start DMA in case of low latency capture mode,
 	 * applications will start DMA using S_CTRL at later point of time.
 	 */
-#if 0 //XXX by bxq
 	if (!dma->low_latency_cap) {
 		dma_async_issue_pending(dma->dma);
-
-		/* Start the pipeline. */
-		ret = xvip_pipeline_set_stream(pipe, true);
-		if (ret < 0)
-			goto error_stop;
 	} else {
 		/* For low latency capture, return the first buffer early
 		 * so that consumer can initialize until we start DMA.
@@ -580,14 +572,11 @@ static int xvip_dma_start_streaming(struct vb2_queue *vq, unsigned int count)
 		xvip_dma_complete(buf);
 		buf->desc->callback = NULL;
 	}
-#else
-	dma_async_issue_pending(dma->dma);
 
 	/* Start the pipeline. */
 	ret = xvip_pipeline_set_stream(pipe, true);
 	if (ret < 0)
 		goto error_stop;
-#endif
 
 	return 0;
 
@@ -668,7 +657,7 @@ static int xvip_xdma_enum_fmt(struct xvip_dma *dma, struct v4l2_fmtdesc *f,
 {
 	const struct xvip_video_format *fmt;
 	int ret;
-	u32 i, fmt_cnt = 0, *fmts = NULL;
+	u32 i, fmt_cnt, *fmts;
 
 	ret = xilinx_xdma_get_v4l2_vid_fmts(dma->dma, &fmt_cnt, &fmts);
 	if (ret)
@@ -804,50 +793,6 @@ xvip_dma_enum_format(struct file *file, void *fh, struct v4l2_fmtdesc *f)
 		return PTR_ERR(fmt);
 
 	f->pixelformat = fmt->fourcc;
-
-	return 0;
-}
-
-static int
-xvip_dma_enum_framesizes(struct file *file, void *fh, struct v4l2_frmsizeenum *fsize)
-{
-	struct v4l2_fh *vfh = file->private_data;
-	struct xvip_dma *dma = to_xvip_dma(vfh->vdev);
-	struct v4l2_subdev *subdev;
-	const struct xvip_video_format *fmt;
-	struct v4l2_subdev_frame_size_enum fse = {0};
-	int ret;
-
-	/* Establish media pad format */
-	subdev = xvip_dma_remote_subdev(&dma->pad, &fse.pad);
-	if (!subdev)
-		return -EPIPE;
-
-	fmt = xvip_get_format_by_fourcc(fsize->pixel_format);
-	if (IS_ERR(fmt))
-		return PTR_ERR(fmt);
-
-	fse.code = fmt->code;
-	fse.index = fsize->index;
-	fse.which = V4L2_SUBDEV_FORMAT_ACTIVE;
-
-	ret = v4l2_subdev_call(subdev, pad, enum_frame_size, NULL, &fse);
-	if (ret < 0)
-		return ret;
-
-	if (fse.min_width == fse.max_width && fse.min_height == fse.max_height) {
-		fsize->type = V4L2_FRMSIZE_TYPE_DISCRETE;
-		fsize->discrete.width = fse.min_width;
-		fsize->discrete.height = fse.min_height;
-	} else {
-		fsize->type = V4L2_FRMSIZE_TYPE_STEPWISE;
-		fsize->stepwise.min_width = fse.min_width;
-		fsize->stepwise.max_width = fse.max_width;
-		fsize->stepwise.step_width = 1;
-		fsize->stepwise.min_height = fse.min_height;
-		fsize->stepwise.max_height = fse.max_height;
-		fsize->stepwise.step_height = 1;
-	}
 
 	return 0;
 }
@@ -1037,7 +982,7 @@ xvip_dma_set_format(struct file *file, void *fh, struct v4l2_format *format)
 {
 	struct v4l2_fh *vfh = file->private_data;
 	struct xvip_dma *dma = to_xvip_dma(vfh->vdev);
-	const struct xvip_video_format *info = NULL;
+	const struct xvip_video_format *info;
 
 	__xvip_dma_try_format(dma, format, &info);
 
@@ -1168,7 +1113,6 @@ static const struct v4l2_ioctl_ops xvip_dma_ioctl_ops = {
 	.vidioc_querycap		= xvip_dma_querycap,
 	.vidioc_enum_fmt_vid_cap	= xvip_dma_enum_format,
 	.vidioc_enum_fmt_vid_out	= xvip_dma_enum_format,
-	.vidioc_enum_framesizes	    = xvip_dma_enum_framesizes,
 	.vidioc_g_fmt_vid_cap		= xvip_dma_get_format,
 	.vidioc_g_fmt_vid_cap_mplane	= xvip_dma_get_format,
 	.vidioc_g_fmt_vid_out		= xvip_dma_get_format,
@@ -1205,9 +1149,6 @@ static int xvip_dma_s_ctrl(struct v4l2_ctrl *ctl)
 	struct xvip_dma *dma = container_of(ctl->handler, struct xvip_dma,
 					    ctrl_handler);
 	int ret = 0;
-	struct xvip_pipeline *pipe = dma->video.entity.pipe ?
-		to_xvip_pipeline(&dma->video.entity) : &dma->pipe;
-	struct xvip_dma_buffer *buf, *nbuf;
 
 	switch (ctl->id)  {
 	case V4L2_CID_XILINX_LOW_LATENCY:
@@ -1229,35 +1170,16 @@ static int xvip_dma_s_ctrl(struct v4l2_ctrl *ctl)
 			dma->low_latency_cap = false;
 			xilinx_xdma_set_mode(dma->dma, AUTO_RESTART);
 		} else if (ctl->val == XVIP_START_DMA) {
+			/*
+			 * In low latency capture, the driver allows application
+			 * to start dma when queue has buffers. That's why we
+			 * don't check for vb2_is_busy().
+			 */
 			if (dma->low_latency_cap &&
-			    vb2_is_streaming(&dma->queue)) {
-				/*
-				 * In low latency capture, the driver allows application
-				 * to start dma when queue has buffers. That's why we
-				 * don't check for vb2_is_busy().
-				 */
+			    vb2_is_streaming(&dma->queue))
 				dma_async_issue_pending(dma->dma);
-
-				/* Start the pipeline. */
-				ret = xvip_pipeline_set_stream(pipe, true);
-				if (ret < 0) {
-					dev_err(dma->xdev->dev, "Failed to set stream\n");
-					media_pipeline_stop(&dma->video.entity);
-					dmaengine_terminate_all(dma->dma);
-
-					/* Give back all queued buffers to videobuf2. */
-					spin_lock_irq(&dma->queued_lock);
-					list_for_each_entry_safe(buf, nbuf,
-								 &dma->queued_bufs, queue) {
-						vb2_buffer_done(&buf->buf.vb2_buf,
-								VB2_BUF_STATE_QUEUED);
-						list_del(&buf->queue);
-					}
-					spin_unlock_irq(&dma->queued_lock);
-				}
-			} else {
+			else
 				ret = -EINVAL;
-			}
 		} else {
 			ret = -EINVAL;
 		}
@@ -1283,13 +1205,8 @@ static int xvip_dma_open(struct file *file)
 		struct xvip_dma *dma = video_drvdata(file);
 
 		mutex_lock(&dma->lock);
-#if 1 //XXX by bxq Enable the low latency mode as default
-		dma->low_latency_cap = true;
-		xilinx_xdma_set_mode(dma->dma, DEFAULT);
-#else
 		dma->low_latency_cap = false;
 		xilinx_xdma_set_mode(dma->dma, AUTO_RESTART);
-#endif
 		mutex_unlock(&dma->lock);
 	}
 
@@ -1455,7 +1372,7 @@ int xvip_dma_init(struct xvip_composite_device *xdev, struct xvip_dma *dma,
 	dma->video.release = video_device_release_empty;
 	dma->video.ioctl_ops = &xvip_dma_ioctl_ops;
 	dma->video.lock = &dma->lock;
-	dma->video.device_caps = V4L2_CAP_STREAMING | V4L2_CAP_IO_MC;
+	dma->video.device_caps = V4L2_CAP_STREAMING;
 	switch (dma->format.type) {
 	case V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE:
 		dma->video.device_caps |= V4L2_CAP_VIDEO_CAPTURE_MPLANE;
