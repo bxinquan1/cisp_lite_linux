@@ -103,24 +103,36 @@
     media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/3840x2160 field:none]'
     gst-launch-1.0 -e libcamerasrc camera-name=/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36 \
       ! video/x-raw,format=NV12,width=3840,height=2160 \
-      ! omxh264enc target-bitrate=10000 ! h264parse config-interval=-1 ! mpegtsmux \
-      ! filesink location=/tmp/rec_4k.ts
+      ! omxh264enc target-bitrate=25000 max-bitrate=30000 control-rate=variable \
+          entropy-mode=1 gop-mode=basic gop-length=26 periodicity-idr=52 \
+          prefetch-buffer=true qp-mode=auto min-qp=16 max-qp=40 \
+      ! video/x-h264,profile=high,level=\(string\)5.1 \
+      ! h264parse config-interval=-1 ! mpegtsmux \
+      ! filesink location=rec_4k.ts
 
-    1080 录像把分辨率和 pad 都改成 1920x1080 即可：
+    1080 录像：
     media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/1920x1080 field:none]'
     media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/1920x1080 field:none]'
     gst-launch-1.0 -e libcamerasrc camera-name=/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36 \
       ! video/x-raw,format=NV12,width=1920,height=1080 \
-      ! omxh264enc target-bitrate=4000 ! h264parse config-interval=-1 ! mpegtsmux \
-      ! filesink location=/tmp/rec_1080.ts
+      ! omxh264enc target-bitrate=8000 max-bitrate=10000 control-rate=variable \
+          entropy-mode=1 gop-mode=basic gop-length=30 periodicity-idr=60 \
+          prefetch-buffer=true qp-mode=auto min-qp=16 max-qp=40 \
+      ! video/x-h264,profile=high,level=\(string\)4.1 \
+      ! h264parse config-interval=-1 ! mpegtsmux \
+      ! filesink location=rec_1080.ts
 
 #### 显示 + 录制 (4K NV12 录像 + 1080 YUY2 预览)
     media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/3840x2160 field:none]'
     media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:UYVY8_1X16/1920x1080 field:none]'
     gst-launch-1.0 -e libcamerasrc name=cam camera-name=/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36 \
       ! video/x-raw,format=NV12,width=3840,height=2160 ! queue max-size-buffers=4 \
-      ! omxh264enc target-bitrate=10000 ! h264parse config-interval=-1 ! mpegtsmux \
-      ! filesink location=/tmp/rec_4k.ts \
+      ! omxh264enc target-bitrate=25000 max-bitrate=30000 control-rate=variable \
+          entropy-mode=1 gop-mode=basic gop-length=26 periodicity-idr=52 \
+          prefetch-buffer=true qp-mode=auto min-qp=16 max-qp=40 \
+      ! video/x-h264,profile=high,level=\(string\)5.1 \
+      ! h264parse config-interval=-1 ! mpegtsmux \
+      ! filesink location=rec_4k.ts \
       cam.src_0 ! video/x-raw,format=YUY2,width=1920,height=1080 \
       ! queue max-size-buffers=2 leaky=downstream \
       ! kmssink bus-id=fd4a0000.display fullscreen-overlay=1 async=false
@@ -169,7 +181,13 @@
 ### 测试gstreamer
     media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/1920x1080 field:none]'
     media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/1920x1080 field:none]'
-    gst-launch-1.0 libcamerasrc camera-name="/base/axi/i2c@a0000000/i2c_switcher@74/i2c@2/camera@10" ! video/x-raw,format=NV12,width=1920,height=1080 ! omxh264enc target-bitrate=4000 ! h264parse config-interval=-1 ! mpegtsmux ! filesink location=test.mp4
+    gst-launch-1.0 libcamerasrc camera-name="/base/axi/i2c@a0000000/i2c_switcher@74/i2c@2/camera@10" \
+      ! video/x-raw,format=NV12,width=1920,height=1080 \
+      ! omxh264enc target-bitrate=8000 max-bitrate=10000 control-rate=variable \
+          entropy-mode=1 gop-mode=basic gop-length=30 periodicity-idr=60 \
+          prefetch-buffer=true qp-mode=auto min-qp=16 max-qp=40 \
+      ! video/x-h264,profile=high,level=\(string\)4.1 \
+      ! h264parse config-interval=-1 ! mpegtsmux ! filesink location=test.mp4
 
 
 ## TODO
