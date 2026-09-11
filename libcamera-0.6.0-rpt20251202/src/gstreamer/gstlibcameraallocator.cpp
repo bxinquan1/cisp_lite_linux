@@ -44,7 +44,22 @@ struct FrameWrap {
 	FrameBuffer *buffer_;
 	std::vector<GstMemory *> planes_;
 	gint outstandingPlanes_;
+
+	void addMemory(GstAllocator *allocator, int fd, gsize maxsize,
+		       gsize offset, gsize size);
 };
+
+void FrameWrap::addMemory(GstAllocator *allocator, int fd, gsize maxsize,
+			  gsize offset, gsize size)
+{
+	GstMemory *mem = gst_fd_allocator_alloc(allocator, fd, maxsize,
+						GST_FD_MEMORY_FLAG_DONT_CLOSE);
+	gst_memory_resize(mem, offset, size);
+	gst_mini_object_set_qdata(GST_MINI_OBJECT(mem), getQuark(), this, nullptr);
+	GST_MINI_OBJECT(mem)->dispose = gst_libcamera_allocator_release;
+	g_object_unref(mem->allocator);
+	planes_.push_back(mem);
+}
 
 FrameWrap::FrameWrap(GstAllocator *allocator, FrameBuffer *buffer,
 		     gpointer stream)
@@ -53,16 +68,41 @@ FrameWrap::FrameWrap(GstAllocator *allocator, FrameBuffer *buffer,
 	  buffer_(buffer),
 	  outstandingPlanes_(0)
 {
-	for (const FrameBuffer::Plane &plane : buffer->planes()) {
-		GstMemory *mem = gst_fd_allocator_alloc(allocator, plane.fd.get(),
-							plane.offset + plane.length,
-							GST_FD_MEMORY_FLAG_DONT_CLOSE);
-		gst_memory_resize(mem, plane.offset, plane.length);
-		gst_mini_object_set_qdata(GST_MINI_OBJECT(mem), getQuark(), this, nullptr);
-		GST_MINI_OBJECT(mem)->dispose = gst_libcamera_allocator_release;
-		g_object_unref(mem->allocator);
-		planes_.push_back(mem);
+	Span<const FrameBuffer::Plane> planes = buffer->planes();
+	if (planes.empty())
+		return;
+
+	/*
+	 * omxh264enc can_use_dynamic_buffer_mode() rejects GstBuffer with
+	 * n_memory > 1 and then falls back to ALLOCATE_BUFFER + CPU copy
+	 * (~100 MB/s from uncached CMA, 4K at ~9 fps). xilinx-dma NV12 is one
+	 * dmabuf with two colour planes (same fd, packed offsets). Expose
+	 * that as a single GstMemory so OMX can OMX_ALG_BUF_DMA import.
+	 */
+	int fd = planes[0].fd.get();
+	gsize start = planes[0].offset;
+	gsize end = planes[0].offset + planes[0].length;
+	bool sameFd = true;
+
+	for (size_t i = 1; i < planes.size(); ++i) {
+		if (planes[i].fd.get() != fd)
+			sameFd = false;
+		if (planes[i].offset < start)
+			start = planes[i].offset;
+		gsize planeEnd = planes[i].offset + planes[i].length;
+		if (planeEnd > end)
+			end = planeEnd;
 	}
+
+	if (sameFd) {
+		addMemory(allocator, fd, end, start, end - start);
+		return;
+	}
+
+	for (const FrameBuffer::Plane &plane : planes)
+		addMemory(allocator, plane.fd.get(),
+			  plane.offset + plane.length,
+			  plane.offset, plane.length);
 }
 
 FrameWrap::~FrameWrap()

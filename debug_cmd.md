@@ -25,19 +25,7 @@
     devmem 0xFF180180 32
 
 ## 动态加载dtbo+bitstream+driver
-    mkdir -p /configfs
-    mount -t configfs configfs /configfs
-    echo 0 > /sys/class/fpga_manager/fpga0/flags
-    mkdir /configfs/device-tree/overlays/full
-    echo -n "cisp_lite_kv260_pl.dtbo" > /configfs/device-tree/overlays/full/path
-    insmod /lib/modules/cisp-lite.ko
-    insmod /lib/modules/mipi-rx-to-video.ko
-    insmod /lib/modules/ar1335.ko
-    insmod /lib/modules/imx219.ko
-    insmod /lib/modules/dmaproxy.ko
-    insmod /lib/modules/allegro.ko
-    insmod /lib/modules/al5e.ko
-    insmod /lib/modules/al5d.ko
+    ./load_drv.sh
 
 ## 动态卸载dtbo+bitstream
     rmdir /configfs/device-tree/overlays/full
@@ -73,7 +61,7 @@
     v4l2-ctl -d /dev/video0 -C exposure,analogue_gain
     v4l2-ctl -d /dev/video0 --set-fmt-video=width=3840,height=2160,pixelformat=BA10,bytesperline=5120 --stream-mmap=3 --stream-skip=30 --stream-count=10 --stream-poll --stream-to=camera.raw10
 
-### isp-pipeline
+### 测试isp-pipeline
     media-ctl -d /dev/media0 --print-topology
     media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":0[fmt:SGRBG10_1X10/3840x2160 field:none]'
     media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:UYVY8_1X16/3840x2160 field:none]'
@@ -102,9 +90,40 @@
     rpicam-still --mode 1920:1080:10:P --width 1920 --height 1080 -r -o image.jpg
 
 ### 测试gstreamer
+
+#### 单显示 (1080 YUY2)
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:UYVY8_1X16/1920x1080 field:none]'
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:UYVY8_1X16/1920x1080 field:none]'
+    gst-launch-1.0 libcamerasrc camera-name=/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36 \
+      ! video/x-raw,format=YUY2,width=1920,height=1080 \
+      ! kmssink bus-id=fd4a0000.display fullscreen-overlay=1 async=false
+
+#### 单录制 (4K NV12 -> H.264)
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/3840x2160 field:none]'
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/3840x2160 field:none]'
+    gst-launch-1.0 -e libcamerasrc camera-name=/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36 \
+      ! video/x-raw,format=NV12,width=3840,height=2160 \
+      ! omxh264enc target-bitrate=10000 ! h264parse config-interval=-1 ! mpegtsmux \
+      ! filesink location=/tmp/rec_4k.ts
+
+    1080 录像把分辨率和 pad 都改成 1920x1080 即可：
     media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/1920x1080 field:none]'
     media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/1920x1080 field:none]'
-    gst-launch-1.0 libcamerasrc camera-name="/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36" ! video/x-raw,format=NV12,width=1920,height=1080 ! omxh264enc target-bitrate=4000 ! h264parse config-interval=-1 ! mpegtsmux ! filesink location=test.mp4
+    gst-launch-1.0 -e libcamerasrc camera-name=/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36 \
+      ! video/x-raw,format=NV12,width=1920,height=1080 \
+      ! omxh264enc target-bitrate=4000 ! h264parse config-interval=-1 ! mpegtsmux \
+      ! filesink location=/tmp/rec_1080.ts
+
+#### 显示 + 录制 (4K NV12 录像 + 1080 YUY2 预览)
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/3840x2160 field:none]'
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:UYVY8_1X16/1920x1080 field:none]'
+    gst-launch-1.0 -e libcamerasrc name=cam camera-name=/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36 \
+      ! video/x-raw,format=NV12,width=3840,height=2160 ! queue max-size-buffers=4 \
+      ! omxh264enc target-bitrate=10000 ! h264parse config-interval=-1 ! mpegtsmux \
+      ! filesink location=/tmp/rec_4k.ts \
+      cam.src_0 ! video/x-raw,format=YUY2,width=1920,height=1080 \
+      ! queue max-size-buffers=2 leaky=downstream \
+      ! kmssink bus-id=fd4a0000.display fullscreen-overlay=1 async=false
 
 ## 测试imx219,接在RPI接口
 
@@ -154,4 +173,3 @@
 
 
 ## TODO
-    格式自动配置bug (先配vyyuyy，直接rpicam-hello会报错)

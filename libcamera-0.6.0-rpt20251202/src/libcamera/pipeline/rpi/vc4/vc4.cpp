@@ -8,6 +8,7 @@
 #include <memory>
 
 #include <linux/cisp-lite.h>
+#include <linux/media-bus-format.h>
 #include <linux/v4l2-controls.h>
 #include <linux/videodev2.h>
 
@@ -33,6 +34,23 @@ namespace {
 enum class Unicam : unsigned int { Image, Embedded };
 enum class Isp : unsigned int { Input, Output0, Output1, Stats };
 
+unsigned int vc4MbusFromV4L2(uint32_t fourcc)
+{
+	switch (fourcc) {
+	case V4L2_PIX_FMT_RGB24:
+	case V4L2_PIX_FMT_BGR24:
+		return MEDIA_BUS_FMT_RBG888_1X24;
+	case V4L2_PIX_FMT_YUYV:
+	case V4L2_PIX_FMT_UYVY:
+		return MEDIA_BUS_FMT_UYVY8_1X16;
+	case V4L2_PIX_FMT_NV12:
+	case V4L2_PIX_FMT_NV12M:
+		return MEDIA_BUS_FMT_VYYUYY8_1X24;
+	default:
+		return 0;
+	}
+}
+
 } /* namespace */
 
 class Vc4CameraData final : public RPi::CameraData
@@ -50,7 +68,43 @@ public:
 
 	V4L2VideoDevice::Formats ispFormats() const override
 	{
-		return isp_[Isp::Output0].dev()->formats();
+		V4L2VideoDevice::Formats fmts;
+
+		auto merge = [&fmts](const V4L2VideoDevice::Formats &src) {
+			for (const auto &entry : src) {
+				if (fmts.find(entry.first) == fmts.end())
+					fmts.emplace(entry.first, entry.second);
+			}
+		};
+
+		if (isp_[Isp::Output0].dev())
+			merge(isp_[Isp::Output0].dev()->formats());
+		if (isp_[Isp::Output1].dev())
+			merge(isp_[Isp::Output1].dev()->formats());
+
+		/*
+		 * xilinx-vipp only enumerates formats for the current mbus
+		 * code, so one writer may show NV12 while the other shows
+		 * YUYV. Always advertise both so gst can mix 4K NV12 encode
+		 * and 1080 YUYV/UYVY preview.
+		 */
+		std::vector<SizeRange> ranges;
+		if (!fmts.empty())
+			ranges = fmts.begin()->second;
+		else
+			ranges = { SizeRange{ Size{ 16, 16 }, Size{ 4096, 4096 }, 2, 2 } };
+
+		const V4L2PixelFormat extras[] = {
+			V4L2PixelFormat(V4L2_PIX_FMT_NV12),
+			V4L2PixelFormat(V4L2_PIX_FMT_YUYV),
+			V4L2PixelFormat(V4L2_PIX_FMT_UYVY),
+		};
+		for (V4L2PixelFormat pix : extras) {
+			if (fmts.find(pix) == fmts.end())
+				fmts.emplace(pix, ranges);
+		}
+
+		return fmts;
 	}
 
 	V4L2VideoDevice::Formats rawFormats() const override
@@ -695,6 +749,26 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 		RPi::Stream *stream = i == 0 ? &isp_[Isp::Output0] : &isp_[Isp::Output1];
 		format = outStreams[i].format;
 
+		if (!format.fourcc.isValid()) {
+			const std::vector<V4L2PixelFormat> &v4l2s =
+				V4L2PixelFormat::fromPixelFormat(cfg->pixelFormat);
+			if (!v4l2s.empty())
+				format.fourcc = v4l2s[0];
+		}
+
+		unsigned int mbus = vc4MbusFromV4L2(format.fourcc);
+		if (!mbus) {
+			LOG(RPI, Error) << "ISP " << stream->name()
+					<< " not support " << format;
+			return -EINVAL;
+		}
+
+		V4L2SubdeviceFormat subFmt;
+		subFmt.size = format.size;
+		subFmt.colorSpace = format.colorSpace;
+		subFmt.code = mbus;
+		cisp_lite_->setFormat(i == 0 ? 1 : 2, &subFmt);
+
 		LOG(RPI, Debug) << "Setting " << stream->name() << " to "
 				<< format;
 
@@ -781,14 +855,11 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 		switch (ispOutDevFmt0.fourcc) {
 			case V4L2_PIX_FMT_RGB24:
 			case V4L2_PIX_FMT_BGR24:
-				ispOutSubFmt0.code = MEDIA_BUS_FMT_RBG888_1X24;
-				break;
 			case V4L2_PIX_FMT_YUYV:
 			case V4L2_PIX_FMT_UYVY:
-				ispOutSubFmt0.code = MEDIA_BUS_FMT_UYVY8_1X16;
-				break;
 			case V4L2_PIX_FMT_NV12:
-				ispOutSubFmt0.code = MEDIA_BUS_FMT_VYYUYY8_1X24;
+			case V4L2_PIX_FMT_NV12M:
+				ispOutSubFmt0.code = vc4MbusFromV4L2(ispOutDevFmt0.fourcc);
 				break;
 			default:
 				LOG(RPI, Error) << "ISP Output0 not support " << ispOutDevFmt0;
@@ -801,14 +872,11 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 		switch (ispOutDevFmt1.fourcc) {
 			case V4L2_PIX_FMT_RGB24:
 			case V4L2_PIX_FMT_BGR24:
-				ispOutSubFmt1.code = MEDIA_BUS_FMT_RBG888_1X24;
-				break;
 			case V4L2_PIX_FMT_YUYV:
 			case V4L2_PIX_FMT_UYVY:
-				ispOutSubFmt1.code = MEDIA_BUS_FMT_UYVY8_1X16;
-				break;
 			case V4L2_PIX_FMT_NV12:
-				ispOutSubFmt1.code = MEDIA_BUS_FMT_VYYUYY8_1X24;
+			case V4L2_PIX_FMT_NV12M:
+				ispOutSubFmt1.code = vc4MbusFromV4L2(ispOutDevFmt1.fourcc);
 				break;
 			default:
 				LOG(RPI, Error) << "ISP Output1 not support " << ispOutDevFmt1;
