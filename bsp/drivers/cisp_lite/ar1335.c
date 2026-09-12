@@ -44,7 +44,7 @@
 #define AR1335_REG_GAIN				0x305E
 #define AR1335_REG_VTS				0x0340
 
-#define AR1335_VBLANK_MIN		142
+#define AR1335_VBLANK_MIN		66
 #define AR1335_VTS_MAX			65535
 
 #define AR1335_EXPOSURE_MIN		8
@@ -86,7 +86,7 @@ static inline struct ar1335 *to_sensor(struct v4l2_subdev *sd)
 	return container_of(sd, struct ar1335, sd);
 }
 
-static const struct regval_list ar1335_3840x2160_20fps_raw10_48Mxclk[] = {
+static const struct regval_list ar1335_3840x2160_30fps_raw10_48Mxclk[] = {
 	//[static struct vvsensor_ar1335_reg_value_t ar1335_init_setting_4kp_48Mxclk]
 	{0x301A, 0x4219},// RESET_REGISTER
 	{REG_DELAY, 10},
@@ -357,7 +357,8 @@ static const struct regval_list ar1335_3840x2160_20fps_raw10_48Mxclk[] = {
 	{0x0300, 0x0005}, // VT_PIX_CLK_DIV
 	{0x0302, 0x0001}, // VT_SYS_CLK_DIV
 	{0x0304, 0x0303}, // PRE_PLL_CLK_DIV
-	{0x0306, 0x2C2C}, // PLL_MULTIPLIER
+	// {0x0306, 0x2C2C}, // PLL_MULTIPLIER
+	{0x0306, 0x3030}, // PLL_MULTIPLIER = 48
 	{0x0308, 0x000A}, // OP_PIX_CLK_DIV
 	{0x030A, 0x0001}, // OP_SYS_CLK_DIV
 	{0x3016, 0x0111}, // ROW_SPEED
@@ -375,9 +376,12 @@ static const struct regval_list ar1335_3840x2160_20fps_raw10_48Mxclk[] = {
 	{0x3172, 0x0206},// ANALOG_CONTROL2
 	{0x317A, 0x416E},// ANALOG_CONTROL6
 	{0x3F3C, 0x0003},// ANALOG_CONTROL9
-	{0x0342, 0x1230},// LINE_LENGTH_PCK
-	{0x0340, 0x0BCC},// FRAME_LENGTH_LINES
-	{0x0202, 0x0AA0},// COARSE_INTEGRATION_TIME
+	// {0x0342, 0x1230},// LINE_LENGTH_PCK
+	// {0x0340, 0x0BCC},// FRAME_LENGTH_LINES
+	// {0x0202, 0x0AA0},// COARSE_INTEGRATION_TIME
+	{0x0342, 0x1204},// LINE_LENGTH_PCK = 4612
+	{0x0340, 0x0880},// FRAME_LENGTH_LINES = 2176
+	{0x0202, 0x0800},// COARSE_INTEGRATION_TIME
 	{0x30FE, 0x0060},// CTREE_OFF
 	{0x31E0, 0x0781},// PIX_DEF_ID
 	{0x3F00, 0x004F},// BM_T0
@@ -1038,11 +1042,11 @@ static const struct ar1335_mode ar1335_modes[] = {
 			.width		= 3840,
 			.height		= 2160
 		},
-		.pixel_rate	= 281600000,
-		.hts		= 0x1230,
-		.vts		= 0x0BCC,
-		.reg_list	= ar1335_3840x2160_20fps_raw10_48Mxclk,
-		.num_regs	= ARRAY_SIZE(ar1335_3840x2160_20fps_raw10_48Mxclk)
+		.pixel_rate	= 307200000,
+		.hts		= 0x1204,
+		.vts		= 0x0880,
+		.reg_list	= ar1335_3840x2160_30fps_raw10_48Mxclk,
+		.num_regs	= ARRAY_SIZE(ar1335_3840x2160_30fps_raw10_48Mxclk)
 	},
 	/* 2048x1536 10-bit mode. Full resolution centre-cropped. */
 	{

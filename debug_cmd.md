@@ -15,8 +15,8 @@
 ## u-boot启动linux环境
     gpio clear 38
     gpio set 38
-    setenv bootargs 'earlycon console=ttyPS1,115200 clk_ignore_unused root=/dev/nfs rw nfsroot=192.168.1.10:/tftpboot/zynqmp/rootfs,nolock,nfsvers=3 ip=192.168.137.123:192.168.1.10:192.168.137.1:255.255.255.0:target:eth0:off cma=1000M '
-    setenv ipaddr 192.168.137.123; setenv netmask 255.255.255.0; setenv gatewayip 192.168.137.1; setenv serverip 192.168.1.10
+    setenv bootargs 'earlycon console=ttyPS1,115200 clk_ignore_unused root=/dev/nfs rw nfsroot=172.20.10.4:/tftpboot/zynqmp/rootfs,nolock,nfsvers=3 ip=192.168.137.123:172.20.10.4:192.168.137.1:255.255.255.0:target:eth0:off cma=1000M '
+    setenv ipaddr 192.168.137.123; setenv netmask 255.255.255.0; setenv gatewayip 192.168.137.1; setenv serverip 172.20.10.4
     tftpboot 0x00200000 zynqmp/Image; tftpboot 0x00100000 zynqmp/system.dtb
     booti 0x00200000 - 0x00100000
 
@@ -104,7 +104,7 @@
     gst-launch-1.0 -e libcamerasrc camera-name=/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36 \
       ! video/x-raw,format=NV12,width=3840,height=2160 \
       ! omxh264enc target-bitrate=25000 max-bitrate=30000 control-rate=variable \
-          entropy-mode=1 gop-mode=basic gop-length=26 periodicity-idr=52 \
+          entropy-mode=1 gop-mode=basic gop-length=30 periodicity-idr=60 \
           prefetch-buffer=true qp-mode=auto min-qp=16 max-qp=40 \
       ! video/x-h264,profile=high,level=\(string\)5.1 \
       ! h264parse config-interval=-1 ! mpegtsmux \
@@ -128,7 +128,7 @@
     gst-launch-1.0 -e libcamerasrc name=cam camera-name=/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36 \
       ! video/x-raw,format=NV12,width=3840,height=2160 ! queue max-size-buffers=4 \
       ! omxh264enc target-bitrate=25000 max-bitrate=30000 control-rate=variable \
-          entropy-mode=1 gop-mode=basic gop-length=26 periodicity-idr=52 \
+          entropy-mode=1 gop-mode=basic gop-length=30 periodicity-idr=60 \
           prefetch-buffer=true qp-mode=auto min-qp=16 max-qp=40 \
       ! video/x-h264,profile=high,level=\(string\)5.1 \
       ! h264parse config-interval=-1 ! mpegtsmux \
