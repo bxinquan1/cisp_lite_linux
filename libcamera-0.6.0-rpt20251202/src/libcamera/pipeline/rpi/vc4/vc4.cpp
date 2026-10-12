@@ -12,6 +12,7 @@
 #include <linux/v4l2-controls.h>
 #include <linux/videodev2.h>
 
+#include <libcamera/control_ids.h>
 #include <libcamera/formats.h>
 
 #include "libcamera/internal/device_enumerator.h"
@@ -132,8 +133,14 @@ public:
 	int platformPipelineConfigure(const std::unique_ptr<YamlObject> &root) override;
 
 	void triggerIsp(bool b_start);
-	void platformStart() override;
+	void platformStart(const ControlList *controls) override;
 	void platformStop() override;
+	int setMediaLink(const char *source, unsigned int sourcePad,
+			 const char *sink, unsigned int sinkPad, bool enable);
+	int startTdn(Size size);
+	void stopTdn();
+	void tdnRdReady(FrameBuffer *buffer);
+	void tdnWrReady(FrameBuffer *buffer);
 
 	void unicamBufferDequeue(FrameBuffer *buffer);
 	void ispInputDequeue(FrameBuffer *buffer);
@@ -148,8 +155,15 @@ public:
 	std::unique_ptr<V4L2Subdevice> mipirx_;
 	std::unique_ptr<V4L2Subdevice> axis_subsetconv_;
 	std::unique_ptr<V4L2Subdevice> cisp_lite_;
+	std::shared_ptr<MediaDevice> ispMedia_;
 	RPi::Device<Unicam, 2> unicam_;
 	RPi::Device<Isp, 4> isp_;
+	/* TDN reference path. Not part of streams_: only streamed while the links are on. */
+	RPi::Stream tdnRd_;
+	RPi::Stream tdnWr_;
+	std::vector<FrameBuffer *> tdnBuffers_;
+	bool tdnPrepared_ = false;
+	bool tdnRunning_ = false;
 
 	/* DMAHEAP allocation helper. */
 	DmaBufAllocator dmaHeap_;
@@ -443,8 +457,10 @@ int PipelineHandlerVc4::platformRegister(std::unique_ptr<RPi::CameraData> &camer
 		unicamAxisConv = unicam->getEntityByName("axi:camif_rpi_axis_subsetconv");
 	}
 	MediaEntity *ispOutput0 = isp->getEntityByName("isp_pipe_video_dev input 0");
-	MediaEntity *ispCapture1 = isp->getEntityByName("isp_pipe_video_dev output 1");
-	MediaEntity *ispCapture2 = isp->getEntityByName("isp_pipe_video_dev output 2");
+	MediaEntity *ispCapture1 = isp->getEntityByName("isp_pipe_video_dev output 2");
+	MediaEntity *ispCapture2 = isp->getEntityByName("isp_pipe_video_dev output 3");
+	MediaEntity *ispTdnRd = isp->getEntityByName("isp_pipe_video_dev input 4");
+	MediaEntity *ispTdnWr = isp->getEntityByName("isp_pipe_video_dev output 5");
 	MediaEntity *ispCapture3 = isp->getEntityByName("cisp-lite_stat");
 	MediaEntity *ispCispLite = isp->getEntityByName("b0020000.cisp_lite");
 
@@ -470,6 +486,36 @@ int PipelineHandlerVc4::platformRegister(std::unique_ptr<RPi::CameraData> &camer
 	data->isp_[Isp::Output0] = RPi::Stream("ISP Output0", ispCapture1);
 	data->isp_[Isp::Output1] = RPi::Stream("ISP Output1", ispCapture2);
 	data->isp_[Isp::Stats] = RPi::Stream("ISP Stats", ispCapture3);
+	data->ispMedia_ = isp;
+
+	if (ispTdnRd && ispTdnWr) {
+		data->tdnRd_ = RPi::Stream("ISP TDN Read", ispTdnRd,
+					   StreamFlag::ImportOnly | StreamFlag::Recurrent);
+		data->tdnWr_ = RPi::Stream("ISP TDN Write", ispTdnWr, StreamFlag::Recurrent);
+		data->tdnRd_.dev()->bufferReady.connect(data, &Vc4CameraData::tdnRdReady);
+		data->tdnWr_.dev()->bufferReady.connect(data, &Vc4CameraData::tdnWrReady);
+		/*
+		 * Open each node on its own. A failing read-node open must not
+		 * skip the write node; startTdn() opens again if this failed.
+		 */
+		for (RPi::Stream *stream : { &data->tdnRd_, &data->tdnWr_ }) {
+			int ret = stream->dev()->open();
+			if (ret)
+				LOG(RPI, Error) << "Failed to open " << stream->name()
+						<< " (" << stream->dev()->deviceNode() << "): "
+						<< ret;
+		}
+	} else {
+		LOG(RPI, Warning) << "TDN video nodes not found; temporal denoise links stay unused";
+	}
+
+	/* HDR is left disabled, so the short-exposure input must not join the pipeline. */
+	data->setMediaLink("isp_pipe_video_dev input 1", 0,
+			   "b0020000.cisp_lite", 1, false);
+	data->setMediaLink("isp_pipe_video_dev input 4", 0,
+			   "b0020000.cisp_lite", 4, false);
+	data->setMediaLink("b0020000.cisp_lite", 5,
+			   "isp_pipe_video_dev output 5", 0, false);
 
 	/* Wire up all the buffer connections. */
 	data->unicam_[Unicam::Image].dev()->bufferReady.connect(data, &Vc4CameraData::unicamBufferDequeue);
@@ -767,7 +813,7 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 		subFmt.size = format.size;
 		subFmt.colorSpace = format.colorSpace;
 		subFmt.code = mbus;
-		cisp_lite_->setFormat(i == 0 ? 1 : 2, &subFmt);
+		cisp_lite_->setFormat(i == 0 ? 2 : 3, &subFmt);
 
 		LOG(RPI, Debug) << "Setting " << stream->name() << " to "
 				<< format;
@@ -884,8 +930,8 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 		}
 
 		cisp_lite_->setFormat(0, &snsSubFmt);
-		cisp_lite_->setFormat(1, &ispOutSubFmt0);
-		cisp_lite_->setFormat(2, &ispOutSubFmt1);
+		cisp_lite_->setFormat(2, &ispOutSubFmt0);
+		cisp_lite_->setFormat(3, &ispOutSubFmt1);
 	}
 
 	/* ISP statistics output format. */
@@ -970,8 +1016,181 @@ void Vc4CameraData::triggerIsp(bool b_start)
 	isp_[Isp::Stats].dev()->setControls(&ctrls);
 }
 
-void Vc4CameraData::platformStart()
+static bool cispNoiseModeUsesTdn(const ControlList *controls)
 {
+	/* auto (no mode) and every named mode except off keep the TDN links. */
+	if (!controls)
+		return true;
+
+	auto mode = controls->get(controls::draft::NoiseReductionMode);
+	if (!mode)
+		return true;
+
+	return *mode != controls::draft::NoiseReductionModeOff;
+}
+
+int Vc4CameraData::setMediaLink(const char *source, unsigned int sourcePad,
+				const char *sink, unsigned int sinkPad, bool enable)
+{
+	if (!ispMedia_)
+		return -ENODEV;
+
+	MediaLink *link = ispMedia_->link(source, sourcePad, sink, sinkPad);
+	if (!link) {
+		LOG(RPI, Error) << "Missing media link " << source << ":" << sourcePad
+				<< " -> " << sink << ":" << sinkPad;
+		return -ENOENT;
+	}
+
+	int ret = link->setEnabled(enable);
+	if (ret)
+		LOG(RPI, Error) << "Failed to " << (enable ? "enable" : "disable")
+				<< " " << source << " -> " << sink << ": " << ret;
+	return ret;
+}
+
+void Vc4CameraData::tdnRdReady(FrameBuffer *buffer)
+{
+	/* Finished reading this reference; it can be overwritten. */
+	if (tdnRunning_)
+		tdnWr_.queueBuffer(buffer);
+}
+
+void Vc4CameraData::tdnWrReady(FrameBuffer *buffer)
+{
+	/* This is the new reference frame. */
+	if (tdnRunning_)
+		tdnRd_.queueBuffer(buffer);
+}
+
+int Vc4CameraData::startTdn(Size size)
+{
+	if (!tdnRd_.dev() || !tdnWr_.dev() || !cisp_lite_)
+		return -ENODEV;
+
+	/*
+	 * setFormat() on a device that never opened ioctls fd -1 (EBADF).
+	 * Registration logs an open failure and continues, so open here
+	 * before touching the format.
+	 */
+	for (RPi::Stream *stream : { &tdnWr_, &tdnRd_ }) {
+		V4L2VideoDevice *dev = stream->dev();
+		if (dev->isOpen())
+			continue;
+
+		int ret = dev->open();
+		if (ret) {
+			LOG(RPI, Error) << "Failed to open " << stream->name()
+					<< " (" << dev->deviceNode() << "): " << ret;
+			return ret;
+		}
+	}
+
+	V4L2SubdeviceFormat subFmt = {};
+	subFmt.size = size;
+	subFmt.code = MEDIA_BUS_FMT_VUY8_1X24;
+	int ret = cisp_lite_->setFormat(4, &subFmt);
+	if (!ret)
+		ret = cisp_lite_->setFormat(5, &subFmt);
+	if (ret)
+		return ret;
+
+	V4L2DeviceFormat vfmt = {};
+	vfmt.size = size;
+	vfmt.fourcc = V4L2PixelFormat(V4L2_PIX_FMT_VUY24);
+	vfmt.colorSpace = ColorSpace::Sycc;
+	vfmt.planesCount = 1;
+	ret = tdnWr_.dev()->setFormat(&vfmt);
+	if (!ret)
+		ret = tdnRd_.dev()->setFormat(&vfmt);
+	if (ret)
+		return ret;
+
+	tdnWr_.dev()->getFormat(&vfmt);
+	const unsigned int bytesused = vfmt.planesCount > 0 ? vfmt.planes[0].size : 0;
+
+	if (!tdnPrepared_) {
+		ret = tdnWr_.prepareBuffers(2);
+		if (ret < 0)
+			return ret;
+		ret = tdnRd_.prepareBuffers(2);
+		if (ret < 0)
+			return ret;
+
+		tdnBuffers_.clear();
+		for (const auto &buffer : tdnWr_.getBuffers())
+			tdnBuffers_.push_back(buffer.second.buffer);
+		if (tdnBuffers_.size() < 2)
+			return -EINVAL;
+		tdnPrepared_ = true;
+	}
+
+	for (FrameBuffer *buffer : tdnBuffers_) {
+		if (bytesused && !buffer->_d()->metadata().planes().empty())
+			buffer->_d()->metadata().planes()[0].bytesused = bytesused;
+	}
+
+	tdnRunning_ = true;
+	ret = tdnRd_.queueBuffer(tdnBuffers_[0]);
+	if (!ret)
+		ret = tdnWr_.queueBuffer(tdnBuffers_[1]);
+	if (ret) {
+		tdnRunning_ = false;
+		return ret;
+	}
+
+	ret = tdnRd_.dev()->streamOn();
+	if (!ret)
+		ret = tdnWr_.dev()->streamOn();
+	if (ret) {
+		tdnRunning_ = false;
+		tdnRd_.dev()->streamOff();
+		tdnWr_.dev()->streamOff();
+	}
+	return ret;
+}
+
+void Vc4CameraData::stopTdn()
+{
+	if (!tdnRunning_)
+		return;
+
+	tdnRunning_ = false;
+	if (tdnRd_.dev())
+		tdnRd_.dev()->streamOff();
+	if (tdnWr_.dev())
+		tdnWr_.dev()->streamOff();
+}
+
+void Vc4CameraData::platformStart(const ControlList *controls)
+{
+	/* HDR stays off, so the short frame must not be required to start the pipeline. */
+	setMediaLink("isp_pipe_video_dev input 1", 0,
+		     "b0020000.cisp_lite", 1, false);
+
+	const bool tdn = cispNoiseModeUsesTdn(controls);
+	const int tdnIn = setMediaLink("isp_pipe_video_dev input 4", 0,
+				       "b0020000.cisp_lite", 4, tdn);
+	const int tdnOut = setMediaLink("b0020000.cisp_lite", 5,
+					"isp_pipe_video_dev output 5", 0, tdn);
+	if (!tdn || tdnIn || tdnOut) {
+		stopTdn();
+		if (tdn)
+			LOG(RPI, Error) << "TDN requested but media links could not be enabled";
+	} else {
+		V4L2DeviceFormat inFmt;
+		isp_[Isp::Input].dev()->getFormat(&inFmt);
+		int ret = startTdn(inFmt.size);
+		if (ret) {
+			LOG(RPI, Error) << "Failed to start TDN reference path: " << ret;
+			stopTdn();
+			setMediaLink("isp_pipe_video_dev input 4", 0,
+				     "b0020000.cisp_lite", 4, false);
+			setMediaLink("b0020000.cisp_lite", 5,
+				     "isp_pipe_video_dev output 5", 0, false);
+		}
+	}
+
 	triggerIsp(false); //config manual trigger
 }
 
@@ -979,6 +1198,7 @@ void Vc4CameraData::platformStop()
 {
 	bayerQueue_ = {};
 	embeddedQueue_ = {};
+	stopTdn();
 }
 
 void Vc4CameraData::unicamBufferDequeue(FrameBuffer *buffer)

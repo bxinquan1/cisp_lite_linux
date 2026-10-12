@@ -59,7 +59,8 @@ public:
 
 	virtual CameraConfiguration::Status platformValidate(RPiCameraConfiguration *rpiConfig) const = 0;
 	virtual int platformConfigure(const RPiCameraConfiguration *rpiConfig) = 0;
-	virtual void platformStart() = 0;
+	/* Called after the IPA has started and before any video node is streamed. */
+	virtual void platformStart(const ControlList *controls) = 0;
 	virtual void platformStop() = 0;
 
 	double scoreFormat(double desired, double actual) const;

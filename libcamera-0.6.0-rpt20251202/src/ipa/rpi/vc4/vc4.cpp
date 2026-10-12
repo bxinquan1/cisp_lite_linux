@@ -6,6 +6,8 @@
  */
 
 #include <algorithm>
+#include <cmath>
+#include <optional>
 #include <string.h>
 #include <sys/mman.h>
 
@@ -14,6 +16,7 @@
 
 #include <libcamera/base/log.h>
 #include <libcamera/base/span.h>
+#include <libcamera/base/utils.h>
 #include <libcamera/control_ids.h>
 #include <libcamera/geometry.h>
 #include <libcamera/ipa/ipa_module_info.h>
@@ -45,7 +48,7 @@ class IpaVc4 final : public IpaBase
 {
 public:
 	IpaVc4()
-		: IpaBase(), lsTable_(nullptr)
+		: IpaBase(), lsTable_(nullptr), tdnActive_(false), tdnReset_(true)
 	{
 		lastAwbStatus_.gainR = 1.0;
 		lastAwbStatus_.gainG = 1.0;
@@ -76,7 +79,8 @@ private:
 	void applyBlackLevel(const struct BlackLevelStatus *blackLevelStatus, ControlList &ctrls);
 	void applyGamma(const struct ContrastStatus *contrastStatus, ControlList &ctrls);
 	void applyGEQ(const struct GeqStatus *geqStatus, ControlList &ctrls);
-	void applyDenoise(const struct DenoiseStatus *denoiseStatus, ControlList &ctrls);
+	void applyDenoise(const struct DenoiseStatus *denoiseStatus, ControlList &ctrls,
+			  bool consumeTdnReset);
 	void applySharpen(const struct SharpenStatus *sharpenStatus, ControlList &ctrls);
 	void applyDPC(const struct DpcStatus *dpcStatus, ControlList &ctrls);
 	void applyLS(const struct AlscStatus *lsStatus, ControlList &ctrls);
@@ -95,6 +99,19 @@ private:
 
 	/* Remember the most recent AWB values. */
 	AwbStatus lastAwbStatus_;
+
+	/*
+	 * Unset means rpicam "auto": bnr off, ynr off, cnr off, tdn on.
+	 * NoiseReductionModeOff:                   all off
+	 * NoiseReductionModeMinimal (cdn_off):     bnr on, ynr off, cnr off, tdn on
+	 * NoiseReductionModeFast (cdn_fast):       bnr on, ynr on,  cnr 2,   tdn on
+	 * NoiseReductionModeHighQuality (cdn_hq):  bnr on, ynr on,  cnr 4,   tdn on
+	 * TDN links cannot change while streaming, so tdnActive_ follows the
+	 * mode passed to start() for the whole session.
+	 */
+	std::optional<int32_t> nrMode_;
+	bool tdnActive_;
+	bool tdnReset_;
 };
 
 int32_t IpaVc4::platformInit([[maybe_unused]] const InitParams &params, [[maybe_unused]] InitResult *result)
@@ -114,6 +131,22 @@ int32_t IpaVc4::platformInit([[maybe_unused]] const InitParams &params, [[maybe_
 int32_t IpaVc4::platformStart(const ControlList &controls,
 			      [[maybe_unused]] StartResult *result)
 {
+	/*
+	 * Program denoise before the pipeline streams. TDN in particular must
+	 * already be enabled if its media links were turned on, otherwise the
+	 * reference DMA pushes data the IP will not take.
+	 */
+	nrMode_ = controls.get(controls::draft::NoiseReductionMode);
+	tdnActive_ = !nrMode_ || *nrMode_ != controls::draft::NoiseReductionModeOff;
+	tdnReset_ = true;
+	if (!ispCtrls_.empty()) {
+		DenoiseStatus status = {};
+		ControlList ctrls(ispCtrls_);
+		applyDenoise(&status, ctrls, false);
+		if (!ctrls.empty())
+			setIspControls.emit(ctrls);
+	}
+
 	RPiController::AfAlgorithm *af = dynamic_cast<RPiController::AfAlgorithm *>(
 		controller_.getAlgorithm("af"));
 	if (!af) {
@@ -217,7 +250,7 @@ void IpaVc4::platformPrepareIsp([[maybe_unused]] const PrepareParams &params,
 
 	DenoiseStatus *denoiseStatus = rpiMetadata.getLocked<DenoiseStatus>("denoise.status");
 	if (denoiseStatus)
-		applyDenoise(denoiseStatus, ctrls);
+		applyDenoise(denoiseStatus, ctrls, true);
 
 	SharpenStatus *sharpenStatus = rpiMetadata.getLocked<SharpenStatus>("sharpen.status");
 	if (sharpenStatus)
@@ -363,6 +396,8 @@ void IpaVc4::handleControls(const ControlList &controls)
 	for (auto const &ctrl : controls) {
 		switch (ctrl.first) {
 		case controls::draft::NOISE_REDUCTION_MODE: {
+			nrMode_ = controls.get(controls::draft::NoiseReductionMode);
+
 			RPiController::DenoiseAlgorithm *sdn = dynamic_cast<RPiController::DenoiseAlgorithm *>(
 				controller_.getAlgorithm("SDN"));
 			/* Some platforms may have a combined "denoise" algorithm instead. */
@@ -372,7 +407,7 @@ void IpaVc4::handleControls(const ControlList &controls)
 			if (!sdn) {
 				LOG(IPARPI, Warning)
 					<< "Could not set NOISE_REDUCTION_MODE - no SDN algorithm";
-				return;
+				break;
 			}
 
 			int32_t idx = ctrl.second.get<int32_t>();
@@ -404,6 +439,7 @@ bool IpaVc4::validateIspControls()
 		V4L2_CID_USER_CISP_LITE_GAMMA,
 		V4L2_CID_USER_CISP_LITE_CSC,
 		V4L2_CID_USER_CISP_LITE_YUVNR,
+		V4L2_CID_USER_CISP_LITE_TDN,
 		V4L2_CID_USER_CISP_LITE_EE,
 		// V4L2_CID_USER_CISP_LITE_STAT_AE_CFG,
 		// V4L2_CID_USER_CISP_LITE_STAT_AWB_CFG,
@@ -468,9 +504,6 @@ void IpaVc4::applyCCM(const struct CcmStatus *ccmStatus, ControlList &ctrls)
 	for (int i = 0; i < 9; i++) {
 		ccm.matrix[i] = ccmStatus->matrix[i] * 256 + .5;
 	}
-	for (int i = 0; i < 3; i++) {
-		ccm.offset[i] = 0;
-	}
 
 	ccm.enabled = 1;
 
@@ -513,7 +546,6 @@ void IpaVc4::applyGamma(const struct ContrastStatus *contrastStatus, ControlList
 		gamma.lut_table[i+256*2] = y * 256 / 65536; //B lut
 	}
 
-
 	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&gamma),
 					    sizeof(gamma) });
 	ctrls.set(V4L2_CID_USER_CISP_LITE_GAMMA, c);
@@ -523,67 +555,141 @@ void IpaVc4::applyGEQ(const struct GeqStatus * /*geqStatus*/, ControlList & /*ct
 {
 }
 
-void IpaVc4::applyDenoise(const struct DenoiseStatus *denoiseStatus, ControlList &ctrls)
+/*
+ * Bilateral LUTs, same construction as Vitis bnr_gen_lut_table / ynr_gen_lut_table.
+ * Weight is U5: round(31 * exp(-d² / (2σ²))). BNR samples a 9×9 kernel at even
+ * sites (5×5) and odd sites (4×4). YNR is a dense 7×7, and its range table stops
+ * at d < 32; the rest stays 0.
+ */
+static int _bilateralWeight(double dist2, double sigma, int wmax)
 {
-	using RPiController::DenoiseMode;
-	//DenoiseMode mode = static_cast<DenoiseMode>(denoiseStatus->mode);
-	struct cisp_lite_bnr bnr = {
-	    .enabled = 0,
-	    .space_kernel_1 = {25,27,25,27,31,27,25,27,25},
-	    .space_kernel_2 = {29,29,29,29},
-	    .color_curve_x = {10,20,40,80,100,150,200,300,400},
-	    .color_curve_y = {25,15,7,3,1,0,0,0,0}
-	};
+	double g = std::exp(-dist2 / (2.0 * sigma * sigma));
+	int w = static_cast<int>(std::round(wmax * g));
 
-	bnr.enabled = 0;//mode != DenoiseMode::Off;
+	return std::clamp(w, 0, wmax);
+}
 
+static void bnrGenLut(uint8_t spaceKernel1[5 * 5], uint8_t spaceKernel2[4 * 4],
+			  uint8_t colorWeight[256], float sigmaS, float sigmaR)
+{
+	constexpr int wmax = (1 << 5) - 1;
+	uint8_t k9[9 * 9];
+	constexpr int r = 9 / 2;
+
+	for (int i = 0; i < 9; i++) {
+		for (int j = 0; j < 9; j++) {
+			int di = i - r;
+			int dj = j - r;
+			k9[i * 9 + j] = _bilateralWeight(di * di + dj * dj, sigmaS, wmax);
+		}
+	}
+	for (int i = 0; i < 5; i++) {
+		for (int j = 0; j < 5; j++)
+			spaceKernel1[i * 5 + j] = k9[(i * 2) * 9 + (j * 2)];
+	}
+	for (int i = 0; i < 4; i++) {
+		for (int j = 0; j < 4; j++)
+			spaceKernel2[i * 4 + j] = k9[(i * 2 + 1) * 9 + (j * 2 + 1)];
+	}
+	for (int d = 0; d < 256; d++) {
+		int w = _bilateralWeight(d * d, sigmaR, wmax);
+		if (d > 0 && w > colorWeight[d - 1])
+			w = colorWeight[d - 1];
+		colorWeight[d] = w;
+	}
+}
+
+static void ynrGenLut(uint8_t spaceKernel[7 * 7], uint8_t colorWeight[256],
+			  float sigmaS, float sigmaR)
+{
+	constexpr int wmax = (1 << 5) - 1;
+
+	for (int i = 0; i < 7; i++) {
+		for (int j = 0; j < 7; j++) {
+			int di = i - 3;
+			int dj = j - 3;
+			spaceKernel[i * 7 + j] = _bilateralWeight(di * di + dj * dj, sigmaS, wmax);
+		}
+	}
+	for (int d = 0; d < (1 << 5); d++) {
+		int w = _bilateralWeight(d * d, sigmaR, wmax);
+		if (d > 0 && w > colorWeight[d - 1])
+			w = colorWeight[d - 1];
+		colorWeight[d] = w;
+	}
+}
+
+static void tdnGenAlphaLut(unsigned still_floor, unsigned motion_clip, uint8_t lut[256])
+{
+	for (int d = 0; d < 256; d++) {
+		if (static_cast<unsigned>(d) >= motion_clip)
+			lut[d] = 255;
+		else
+			lut[d] = still_floor + (255 - still_floor) * d / motion_clip;
+	}
+}
+
+void IpaVc4::applyDenoise([[maybe_unused]] const struct DenoiseStatus *denoiseStatus,
+			  ControlList &ctrls, bool consumeTdnReset)
+{
+	/* HDR and DRC stay at the driver default, which is disabled. */
+	const int32_t mode = nrMode_.value_or(-1);
+	const bool bnrOn = mode == controls::draft::NoiseReductionModeMinimal ||
+			   mode == controls::draft::NoiseReductionModeFast ||
+			   mode == controls::draft::NoiseReductionModeHighQuality ||
+			   mode == controls::draft::NoiseReductionModeZSL;
+	const bool ynrOn = mode == controls::draft::NoiseReductionModeFast ||
+			   mode == controls::draft::NoiseReductionModeHighQuality ||
+			   mode == controls::draft::NoiseReductionModeZSL;
+	const uint8_t cnrLevel = (mode == controls::draft::NoiseReductionModeHighQuality ||
+				  mode == controls::draft::NoiseReductionModeZSL) ? 4 :
+				 mode == controls::draft::NoiseReductionModeFast ? 2 : 0;
+	/* Same σ as Vitis isp_pipe.c bnr_sigma_* / ynr_sigma_*. */
+	constexpr float sigmaS = 3.0f;
+	constexpr float sigmaR = 8.0f;
+
+	struct cisp_lite_bnr bnr = {};
+	bnr.enabled = bnrOn ? 1u : 0u;
+	bnrGenLut(bnr.spatial_weight_kernel_1, bnr.spatial_weight_kernel_2, bnr.range_weight_table,
+		      sigmaS, sigmaR);
 	ControlValue c(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&bnr),
 					    sizeof(bnr) });
 	ctrls.set(V4L2_CID_USER_CISP_LITE_BNR, c);
 
-	/* table[|ΔY|] equivalent of old 9-point curve {6,12,18,24,30,36,42,48,54}/{25,20,16,12,8,5,3,1,1} */
-	struct cisp_lite_yuvnr yuvnr = {
-	    .enabled = 0,
-	    .space_kernel = {
-		28,29,29,30,29,29,28,
-		29,30,30,30,30,30,29,
-		29,30,31,31,31,30,29,
-		30,30,31,31,31,30,30,
-		29,30,31,31,31,30,29,
-		29,30,30,30,30,30,29,
-		28,29,29,30,29,29,28
-	    },
-	    .color_weight_table = {
-		31,31,31,31,31,31,25,25,25,25,25,25,20,20,20,20,
-		20,20,16,16,16,16,16,16,12,12,12,12,12,12, 8, 8,
-		 8, 8, 8, 8, 5, 5, 5, 5, 5, 5, 3, 3, 3, 3, 3, 3,
-		 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-		 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-		 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-		 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-		 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-		 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-		 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-		 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-		 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-		 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-		 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-		 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-		 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	    },
-	    .cnr_nr_level = 4
-	};
-	yuvnr.enabled = 0;//mode != DenoiseMode::Off;
-	yuvnr.cnr_nr_level = denoiseStatus->strength * 4;
+	struct cisp_lite_yuvnr yuvnr = {};
+	ynrGenLut(yuvnr.spatial_weight_kernel, yuvnr.range_weight_table, sigmaS, sigmaR);
+	yuvnr.enabled = ynrOn ? 1u : 0u;
+	yuvnr.cnr_nr_level = cnrLevel;
 	ControlValue c2(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&yuvnr),
 					    sizeof(yuvnr) });
 	ctrls.set(V4L2_CID_USER_CISP_LITE_YUVNR, c2);
+
+	struct cisp_lite_tdn tdn = {};
+	tdn.enabled = tdnActive_ ? 1 : 0;
+	tdn.sad3 = 1;
+	tdn.sad_shift = 3;
+	tdn.chroma = 1;
+	if (tdnActive_ && tdnReset_)
+		tdnGenAlphaLut(255, 0, tdn.alpha_lut);
+	else
+		tdnGenAlphaLut(32, 24, tdn.alpha_lut);
+	if (consumeTdnReset && tdnActive_ && tdnReset_)
+		tdnReset_ = false;
+	ControlValue c3(Span<const uint8_t>{ reinterpret_cast<uint8_t *>(&tdn),
+					     sizeof(tdn) });
+	ctrls.set(V4L2_CID_USER_CISP_LITE_TDN, c3);
+
+	LOG(IPARPI, Debug) << "Denoise nr " << mode
+			   << " bnr " << bnr.enabled
+			   << " yuvnr " << yuvnr.enabled
+			   << " cnr " << static_cast<int>(yuvnr.cnr_nr_level)
+			   << " tdn " << tdn.enabled;
 }
 
 void IpaVc4::applySharpen(const struct SharpenStatus *sharpenStatus, ControlList &ctrls)
 {
 	cisp_lite_ee ee;
-	ee.enabled = 0;//sharpenStatus->strength >= 0.5;
+	ee.enabled = sharpenStatus->strength >= 0.5;
 	ee.strength = 16 + 16 * sharpenStatus->strength;//FIXME
 	LOG(IPARPI, Debug) << "Sharpen strength " << sharpenStatus->strength;
 

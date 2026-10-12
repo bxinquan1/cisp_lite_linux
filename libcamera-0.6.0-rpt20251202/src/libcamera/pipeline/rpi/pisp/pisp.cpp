@@ -745,7 +745,7 @@ public:
 
 	int platformPipelineConfigure(const std::unique_ptr<YamlObject> &root) override;
 
-	void platformStart() override;
+	void platformStart(const ControlList *controls) override;
 	void platformStop() override;
 	void platformFreeBuffers() override;
 
@@ -1655,7 +1655,7 @@ int PiSPCameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConf
 	return 0;
 }
 
-void PiSPCameraData::platformStart()
+void PiSPCameraData::platformStart([[maybe_unused]] const ControlList *controls)
 {
 	/*
 	 * We don't need to worry about dequeue events for the TDN and Stitch

@@ -44,7 +44,7 @@
 #define AR1335_REG_GAIN				0x305E
 #define AR1335_REG_VTS				0x0340
 
-#define AR1335_VBLANK_MIN		66
+#define AR1335_VBLANK_MIN		14
 #define AR1335_VTS_MAX			65535
 
 #define AR1335_EXPOSURE_MIN		8
@@ -665,21 +665,21 @@ static const struct regval_list ar1335_2048x1536_30fps_raw10_48Mxclk[] = {
 	{0x3EFA, 0x0F0F}, // DAC_LD_TXLO
 	{0x3EFC, 0x0F0F}, // DAC_LD_TXLO1
 	{0x3EFE, 0x0F0F}, // DAC_LD_TXLO2
-	{0x31B0, 0x004D}, // FRAME_PREAMBLE
-	{0x31B2, 0x0028}, // LINE_PREAMBLE
-	{0x31B4, 0x230E}, // MIPI_TIMING_0
-	{0x31B6, 0x1348}, // MIPI_TIMING_1
-	{0x31B8, 0x1C12}, // MIPI_TIMING_2
-	{0x31BA, 0x185B}, // MIPI_TIMING_3
-	{0x31BC, 0x8509}, // MIPI_TIMING_4
-	{0x0300, 0x0004}, // VT_PIX_CLK_DIV
+	{0x31B0, 0x005C}, // FRAME_PREAMBLE
+	{0x31B2, 0x002D}, // LINE_PREAMBLE
+	{0x31B4, 0x4392}, // MIPI_TIMING_0
+	{0x31B6, 0x43CA}, // MIPI_TIMING_1
+	{0x31B8, 0x2413}, // MIPI_TIMING_2
+	{0x31BA, 0x1C70}, // MIPI_TIMING_3
+	{0x31BC, 0x868B}, // MIPI_TIMING_4
+	{0x0300, 0x0005}, // VT_PIX_CLK_DIV
 	{0x0302, 0x0001}, // VT_SYS_CLK_DIV
-	{0x0304, 0x0A0A}, // PRE_PLL_CLK_DIV
-	{0x0306, 0xB7B7}, // PLL_MULTIPLIER	MCLK,48M
+	{0x0304, 0x0303}, // PRE_PLL_CLK_DIV
+	{0x0306, 0x3030}, // PLL_MULTIPLIER = 48
 	{0x0308, 0x000A}, // OP_PIX_CLK_DIV
 	{0x030A, 0x0001}, // OP_SYS_CLK_DIV
 	{0x0112, 0x0A0A}, // CCP_DATA_FORMAT
-	{0x3016, 0x0101}, // ROW_SPEED
+	{0x3016, 0x0111}, // ROW_SPEED
 	{0x0344, 0x0028}, // X_ADDR_START
 	{0x0348, 0x1027}, // X_ADDR_END
 	{0x0346, 0x0020}, // Y_ADDR_START
@@ -692,9 +692,9 @@ static const struct regval_list ar1335_2048x1536_30fps_raw10_48Mxclk[] = {
 	{0x3F3C, 0x0003}, // ANALOG_CONTROL9
 	{0x0400, 0x0001}, // SCALING_MODE
 	{0x0404, 0x0020}, // SCALE_M
-	{0x0342, 0x1230}, // LINE_LENGTH_PCK
-	{0x0340, 0x0C4E}, // FRAME_LENGTH_LINES
-	{0x0202, 0x0C4E}, // COARSE_INTEGRATION_TIME
+	{0x0342, 0x1230}, // LINE_LENGTH_PCK = 4656
+	{0x0340, 0x0898}, // FRAME_LENGTH_LINES = 2200, 30fps
+	{0x0202, 0x0897}, // COARSE_INTEGRATION_TIME
 	{0x30FE, 0x0060}, // CTREE_OFF
 	{0x31E0, 0x0781}, // PIX_DEF_ID
 	{0x3F00, 0x004F}, // BM_T0
@@ -718,9 +718,11 @@ static const struct regval_list ar1335_2048x1536_30fps_raw10_48Mxclk[] = {
 	{0x301A, 0x421C}, // RESET_REGISTER
 };
 
-static const struct regval_list ar1335_1920x1080_30fps_raw10_48Mxclk[] = {
+static const struct regval_list ar1335_1920x1080_60fps_raw10_48Mxclk[] = {
 	{0x301A, 0x4219}, // RESET_REGISTER
 	{REG_DELAY, 10},
+	{0x301A, 0x4210}, // clear lock_reg
+	{0x114A, 0x000E}, // min_frame_blanking_lines = 14
 	{0x3042, 0x1004}, // DARK_CONTROL2
 	{0x30D2, 0x0120}, // CRM_CONTROL
 	{0x30D4, 0x0000}, // COLUMN_CORRECTION
@@ -978,21 +980,21 @@ static const struct regval_list ar1335_1920x1080_30fps_raw10_48Mxclk[] = {
 	{0x3EFA, 0x0F0F}, // DAC_LD_TXLO
 	{0x3EFC, 0x0F0F}, // DAC_LD_TXLO1
 	{0x3EFE, 0x0F0F}, // DAC_LD_TXLO2
-	{0x31B0, 0x004D}, // FRAME_PREAMBLE
-	{0x31B2, 0x0028}, // LINE_PREAMBLE
-	{0x31B4, 0x230E}, // MIPI_TIMING_0
-	{0x31B6, 0x1348}, // MIPI_TIMING_1
-	{0x31B8, 0x1C12}, // MIPI_TIMING_2
-	{0x31BA, 0x185B}, // MIPI_TIMING_3
-	{0x31BC, 0x8509}, // MIPI_TIMING_4
-	{0x0300, 0x0004}, // VT_PIX_CLK_DIV
+	{0x31B0, 0x005C}, // FRAME_PREAMBLE
+	{0x31B2, 0x002D}, // LINE_PREAMBLE
+	{0x31B4, 0x4392}, // MIPI_TIMING_0
+	{0x31B6, 0x43CA}, // MIPI_TIMING_1
+	{0x31B8, 0x2413}, // MIPI_TIMING_2
+	{0x31BA, 0x1C70}, // MIPI_TIMING_3
+	{0x31BC, 0x868B}, // MIPI_TIMING_4
+	{0x0300, 0x0005}, // VT_PIX_CLK_DIV
 	{0x0302, 0x0001}, // VT_SYS_CLK_DIV
-	{0x0304, 0x0A0A}, // PRE_PLL_CLK_DIV
-	{0x0306, 0xB7B7}, // PLL_MULTIPLIER	MCLK,48M
+	{0x0304, 0x0303}, // PRE_PLL_CLK_DIV
+	{0x0306, 0x3030}, // PLL_MULTIPLIER = 48
 	{0x0308, 0x000A}, // OP_PIX_CLK_DIV
 	{0x030A, 0x0001}, // OP_SYS_CLK_DIV
 	{0x0112, 0x0A0A}, // CCP_DATA_FORMAT
-	{0x3016, 0x0101}, // ROW_SPEED
+	{0x3016, 0x0111}, // ROW_SPEED
 	{0x0344, 0x00C8}, // X_ADDR_START
 	{0x0348, 0x0FC7}, // X_ADDR_END
 	{0x0346, 0x01F0}, // Y_ADDR_START
@@ -1005,9 +1007,9 @@ static const struct regval_list ar1335_1920x1080_30fps_raw10_48Mxclk[] = {
 	{0x3F3C, 0x0003}, // ANALOG_CONTROL9
 	{0x0400, 0x0001}, // SCALING_MODE
 	{0x0404, 0x0020}, // SCALE_M
-	{0x0342, 0x1230}, // LINE_LENGTH_PCK
-	{0x0340, 0x0C4E}, // FRAME_LENGTH_LINES
-	{0x0202, 0x0C4E}, // COARSE_INTEGRATION_TIME
+	{0x0342, 0x1230}, // LINE_LENGTH_PCK = 4656
+	{0x0340, 0x044B}, // FRAME_LENGTH_LINES = 1099, 60fps
+	{0x0202, 0x044A}, // COARSE_INTEGRATION_TIME
 	{0x30FE, 0x0060}, // CTREE_OFF
 	{0x31E0, 0x0781}, // PIX_DEF_ID
 	{0x3F00, 0x004F}, // BM_T0
@@ -1057,9 +1059,9 @@ static const struct ar1335_mode ar1335_modes[] = {
 			.width		= 2048,
 			.height		= 1536
 		},
-		.pixel_rate	= 439200000,
+		.pixel_rate	= 307200000,
 		.hts		= 0x1230,
-		.vts		= 0x0C4E,
+		.vts		= 0x0898,
 		.reg_list	= ar1335_2048x1536_30fps_raw10_48Mxclk,
 		.num_regs	= ARRAY_SIZE(ar1335_2048x1536_30fps_raw10_48Mxclk)
 	},
@@ -1072,11 +1074,11 @@ static const struct ar1335_mode ar1335_modes[] = {
 			.width		= 1920,
 			.height		= 1080
 		},
-		.pixel_rate	= 439200000,
+		.pixel_rate	= 307200000,
 		.hts		= 0x1230,
-		.vts		= 0x0C4E,
-		.reg_list	= ar1335_1920x1080_30fps_raw10_48Mxclk,
-		.num_regs	= ARRAY_SIZE(ar1335_1920x1080_30fps_raw10_48Mxclk)
+		.vts		= 0x044B,
+		.reg_list	= ar1335_1920x1080_60fps_raw10_48Mxclk,
+		.num_regs	= ARRAY_SIZE(ar1335_1920x1080_60fps_raw10_48Mxclk)
 	},
 };
 

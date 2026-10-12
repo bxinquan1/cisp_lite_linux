@@ -715,7 +715,7 @@ int PipelineHandlerBase::start(Camera *camera, const ControlList *controls)
 		data->frontendDevice()->setFrameStartEnabled(true);
 	}
 
-	data->platformStart();
+	data->platformStart(controls);
 
 	/* Start all streams. */
 	for (auto const stream : data->streams_) {
