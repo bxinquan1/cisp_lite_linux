@@ -28,7 +28,7 @@
 
 ## 项目简介
 
-**[CISP-Lite](https://gitee.com/bxinquan/cisp_lite_fpga)** 是一套基于 **C++/HLS** 实现的轻量级图像信号处理器（ISP），面向 Xilinx 系 FPGA，支持运行时动态配置分辨率、Bayer 格式与各处理模块参数。设计目标最高 **4K@60FPS**，已在 **Kria KV260（xck26，类 ZynqMP 5EV）** 上验证 **4K@30FPS** 实时通路。
+**[CISP-Lite](https://gitee.com/bxinquan/cisp_lite_fpga)** 是一套基于 **C++/HLS** 实现的轻量级图像信号处理器（ISP），面向 Xilinx 系 FPGA，支持运行时动态配置分辨率、Bayer 格式与各处理模块参数。已在 **Kria KV260（xck26，类 ZynqMP 5EV）** 上验证 **4K@30FPS** 实时通路。
 
 **CISP-Lite-Linux（本仓库）** 是面向该 ISP 的 **Linux 相机软件栈**，覆盖驱动、中间件到应用：
 
@@ -50,7 +50,7 @@
 | 特性 | 说明 |
 |------|------|
 | **V4L2 / Media Controller** | 标准 Linux 视频接口；ISP / MIPI-RX / Sensor 接入 Media Graph，可用 `media-ctl`、`v4l2-ctl` 配置拓扑与抓流 |
-| **libcamera** | 改造树莓派 vc4 pipeline 支持 `cisp_lite`，复用同一套 IPA、控制模型与 `cam` 工具 |
+| **libcamera** | 基于树莓派vc4支持 `cisp_lite`，复用同一套 IPA、控制模型。时域降噪默认打开，`NoiseReductionModeOff` 关闭 |
 | **树莓派生态** | `rpicam-hello` / `rpicam-still` / `rpicam-vid` 及 CTT 用法与树莓派一致，应用与调参流程可直接迁移 |
 | **GStreamer** | 支持 `libcamerasrc` 等标准插件，可组预览、编码、推流等 pipeline |
 | **驱动与固件配套** | 含 PL bitstream / DTBO、双 Sensor（AR1335 / IMX219）驱动，支持 configfs 动态加载 |
@@ -61,7 +61,7 @@
 
 ### Sensor → 应用端到端拓扑
 
-双路 MIPI 将 Sensor RAW 经 FrameBuf Writer 写入 DDR；FrameBuf Reader 取帧送入 CISP-Lite；ISP 双通道 CVIP（CHN0 / CHN1）各经一路 FrameBuf Writer 写回 DDR，由 libcamera / rpicam / GStreamer 消费：
+双路 MIPI 将 Sensor RAW 经 FrameBuf Writer 写入 DDR。libcamera 从长帧读回送入 CISP-Lite，时域降噪参考帧另有一对读写；ISP 双通道 CVIP（CHN0 / CHN1）各经一路 FrameBuf Writer 写回 DDR，由 libcamera / rpicam / GStreamer 消费。短帧读回在拓扑中，libcamera 不启用。
 
 ```mermaid
 flowchart LR
@@ -75,10 +75,13 @@ flowchart LR
     MIPI1["MIPI-RX<br/>(RPi)"]
     WR0["FrameBuf<br/>Writer"]
     WR1["FrameBuf<br/>Writer"]
-    RD["FrameBuf<br/>Reader"]
+    RD["FrameBuf<br/>Reader<br/>(Long)"]
+    RDS["FrameBuf<br/>Reader<br/>(Short)"]
+    RDT["FrameBuf<br/>Reader<br/>(TDN)"]
     ISP["CISP-Lite"]
     WR2["FrameBuf<br/>Writer<br/>(CHN0)"]
     WR3["FrameBuf<br/>Writer<br/>(CHN1)"]
+    WRT["FrameBuf<br/>Writer<br/>(TDN)"]
   end
 
   subgraph PS["Processing System"]
@@ -89,8 +92,11 @@ flowchart LR
   AR1335 --> MIPI0 --> WR0 --> DDR
   IMX219 --> MIPI1 --> WR1 --> DDR
   DDR --> RD --> ISP
+  DDR --> RDS --> ISP
+  DDR --> RDT --> ISP
   ISP --> WR2 --> DDR
   ISP --> WR3 --> DDR
+  ISP --> WRT --> DDR
   DDR --> APP
 ```
 
@@ -103,7 +109,7 @@ flowchart LR
 | 分类 | 模块 | 说明 |
 |------|------|------|
 | 自定义 IP | MIPI-RX ×2、CISP-Lite | 采集与 ISP 处理核心 |
-| Xilinx IP | FrameBuf Writer ×4、FrameBuf Reader ×1 | PL ↔ DDR 视频 DMA |
+| Xilinx IP | FrameBuf Writer ×5、FrameBuf Reader ×3 | 两路采集、ISP 双输出、TDN 参考帧，以及拓扑中的短帧读回 |
 | Sensor | AR1335、IMX219 | IAS1 / RPi CSI |
 | PS 外设 | DDR4、SD、ETH、DP/HDMI | 存储、网络与显示 |
 
@@ -130,31 +136,29 @@ flowchart LR
 
 ## CISP-Lite IP
 
-使用 C++/HLS 描述，可综合到 Xilinx FPGA。支持软件动态配置分辨率、Bayer 格式与各模块参数；片上提供 AE / AWB 统计，供 libcamera IPA 做 2A 闭环。
+使用 C++/HLS 描述，可综合到 Xilinx FPGA。支持软件动态配置分辨率、Bayer 格式与各模块参数；片上提供 AE / AWB / AF 统计，供 libcamera IPA 做 3A 闭环。
 
 ### 处理流水线
-
-![CISP-Lite Diagram](doc/cisp_lite_diag.png)
 
 ```text
 Bayer RAW
   │
   ▼
- DPC → BLC → BNR → DGAIN → LSC ──► STAT_AE
+ DPC → BLC ──► STAT_AE
+         │
+         ▼
+ BNR → DGAIN → LSC → DEMOSAIC ──► STAT_AWB
                            │
                            ▼
-                      DEMOSAIC ──► STAT_AWB
-                           │
-                           ▼
-                  WB → CCM → GAMMA → CSC
-                           │
-                           ▼
-                    YNR / CNR → EE
-                           │
-              ┌────────────┴────────────┐
-              ▼                         ▼
-         CVIP CHN0                 CVIP CHN1
-   YUV2RGB→CROP→DSCALE→444TO422   （同左，独立配置）
+                  WB → CCM → GAMMA → CSC → TDN ──► STAT_AF
+                                             │
+                                             ▼
+                                      YNR / CNR → EE
+                                             │
+                                ┌────────────┴────────────┐
+                                ▼                         ▼
+                           CVIP CHN0                 CVIP CHN1
+              YUV2RGB→CROP→DSCALE→OSD→444TO422   （同左，独立配置）
 ```
 
 ### 模块说明
@@ -174,11 +178,13 @@ Bayer RAW
 | `cisp_ccm` | 色彩校正矩阵 | 3×3 CCM |
 | `cisp_gamma` | Gamma | 查表 Gamma |
 | `cisp_csc` | 色彩空间转换 | 整数优化 RGB→YUV |
+| `cisp_tdn` | 时域降噪 | YUV444，按运动 α 混合上一帧，可选 UV |
 | `cisp_ynr` | Y 降噪 | 7×7 双边滤波 |
 | `cisp_cnr` | UV 降噪 | 可选高斯滤波 |
 | `cisp_ee` | 边缘增强 | Y 通道高频增强 |
 | `cisp_stat_ae` | AE 统计 | 指定 ROI 四通道像素数/和及直方图 |
 | `cisp_stat_awb` | AWB 统计 | 指定 ROI 且落在阈值范围内的 RGB 统计 |
+| `cisp_stat_af` | AF 统计 | 指定 ROI 内 Y 通道梯度与有效像素数 |
 
 </details>
 
@@ -189,7 +195,8 @@ Bayer RAW
 |------|------|----------|
 | `cvip_yuv2rgb` | YUV→RGB | 整数优化转换 |
 | `cvip_crop` | 裁剪 | 可配置 ROI |
-| `cvip_dscale` | 缩小 | 宽/高分别支持 1/N |
+| `cvip_dscale` | 缩小 | 可分离 4-tap，输出宽高任意且不超过输入 |
+| `cvip_osd` | 位图叠加 | 128×128 单色位图 |
 | `cvip_yuv444to422` | 444→422 | 作为 `v_frmbuf_wr` 源写入内存（NV12）；axis_422 与 axis_420 时序相同 |
 
 双通道 CVIP（CHN0 / CHN1）可独立配置，典型用途：一路全分辨率、一路缩略预览或编码输入。
@@ -204,13 +211,8 @@ Bayer RAW
 cisp_lite_linux-master/
 ├── README.md
 ├── LICENSE
-├── debug_cmd.txt              # 进阶调试命令参考
+├── debug_cmd.md               # 进阶调试命令参考
 ├── doc/                       # 架构图、演示截图、drawio 源文件
-│   ├── cisp_lite_diag.png
-│   ├── zynqmp_hw_diag.png
-│   ├── camera_sw_diag.png
-│   ├── demo.png
-│   └── diagrams.drawio
 ├── bsp/
 │   ├── drivers/
 │   │   ├── cisp_lite/         # cisp-lite / mipi-rx / ar1335 等
