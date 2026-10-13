@@ -245,7 +245,7 @@ cisp_lite_linux-master/
 
 ### 烧写与运行
 
-1. 下载 [kv260_cisp_lite.wic.zip](https://pan.baidu.com/s/1s2Y_nSn7zEUZMGZ4CqhTEQ?pwd=45nq) 镜像，用 [balenaEtcher](https://etcher.balena.io/) 烧写到 SD 卡  
+1. 下载 [kv260_cisp_lite.wic.zip](https://pan.baidu.com/s/1082ARFx2dMusaXIoZqogHQ?pwd=5pm8) 镜像，用 [balenaEtcher](https://etcher.balena.io/) 烧写到 SD 卡  
 2. 插入SD卡，AR1335接在IAS1上，接好串口与显示器，上电启动  
 3. 系统就绪后执行：
 
