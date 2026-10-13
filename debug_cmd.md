@@ -15,33 +15,13 @@
 ## u-boot启动linux环境
     gpio clear 38
     gpio set 38
-    setenv bootargs 'earlycon console=ttyPS1,115200 clk_ignore_unused root=/dev/nfs rw nfsroot=172.20.10.4:/tftpboot/zynqmp/rootfs,nolock,nfsvers=3 ip=192.168.137.123:172.20.10.4:192.168.137.1:255.255.255.0:target:eth0:off cma=1000M '
-    setenv ipaddr 192.168.137.123; setenv netmask 255.255.255.0; setenv gatewayip 192.168.137.1; setenv serverip 172.20.10.4
+    setenv bootargs 'earlycon console=ttyPS1,115200 clk_ignore_unused root=/dev/nfs rw nfsroot=192.168.10.11:/tftpboot/zynqmp/rootfs,nolock,nfsvers=3 ip=192.168.137.123:192.168.10.11:192.168.137.1:255.255.255.0:target:eth0:off cma=1000M '
+    setenv ipaddr 192.168.137.123; setenv netmask 255.255.255.0; setenv gatewayip 192.168.137.1; setenv serverip 192.168.10.11
     tftpboot 0x00200000 zynqmp/Image; tftpboot 0x00100000 zynqmp/system.dtb
     booti 0x00200000 - 0x00100000
 
-
-## linux-读写物理地址
-    devmem 0xFF180180 32
-
 ## 动态加载dtbo+bitstream+driver
     ./load_drv.sh
-
-## 动态卸载dtbo+bitstream
-    rmdir /configfs/device-tree/overlays/full
-
-## enable debug
-    echo 0xf > /sys/class/video4linux/video0/dev_debug
-    echo 0xf > /sys/class/video4linux/video1/dev_debug
-    echo 0xf > /sys/class/video4linux/video2/dev_debug
-    echo 0xf > /sys/class/video4linux/video3/dev_debug
-    echo 0xf > /sys/class/video4linux/video4/dev_debug
-    echo 0xf > /sys/class/video4linux/video5/dev_debug
-    echo 0xf > /sys/class/video4linux/v4l-subdev0/dev_debug
-    echo 0xf > /sys/class/video4linux/v4l-subdev1/dev_debug
-    echo 0xf > /sys/class/video4linux/v4l-subdev2/dev_debug
-    echo 0xf > /sys/class/video4linux/v4l-subdev3/dev_debug
-    echo 1 > /sys/module/videobuf2_v4l2/parameters/debug
 
 ## 测试ar1335,接在IAS1接口
 
@@ -63,16 +43,19 @@
 
 ### 测试isp-pipeline
     media-ctl -d /dev/media0 --print-topology
+    media-ctl -l '"isp_pipe_video_dev input 1":0 -> "b0020000.cisp_lite":1 [0]'
+    media-ctl -l '"isp_pipe_video_dev input 4":0 -> "b0020000.cisp_lite":4 [0]'
+    media-ctl -l '"b0020000.cisp_lite":5 -> "isp_pipe_video_dev output 5":0 [0]'
     media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":0[fmt:SGRBG10_1X10/3840x2160 field:none]'
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:UYVY8_1X16/3840x2160 field:none]'
     media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:UYVY8_1X16/3840x2160 field:none]'
-    v4l2-ctl -d /dev/video2 -c low_latency_controls=2
-    v4l2-ctl -d /dev/video3 -c low_latency_controls=2
+    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":3[fmt:UYVY8_1X16/3840x2160 field:none]'
+    v4l2-ctl -d /dev/video7 -c low_latency_controls=2
+    v4l2-ctl -d /dev/video5 -c low_latency_controls=2
     v4l2-ctl -d /dev/video4 -c low_latency_controls=2
-    v4l2-ctl -d /dev/video5 --set-fmt-meta CISP --stream-mmap=3 --stream-poll --stream-loop --stream-to=camera.stat &
-    v4l2-ctl -d /dev/video2 --set-fmt-video=width=3840,height=2160,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera1.yuyv &
-    v4l2-ctl -d /dev/video3 --set-fmt-video=width=3840,height=2160,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera2.yuyv &
-    v4l2-ctl -d /dev/video4 --set-fmt-video-out=width=3840,height=2160,pixelformat=BA10,bytesperline=5120 --stream-out-mmap=1 --stream-poll --stream-from=camera.raw10
+    v4l2-ctl -d /dev/video8 --set-fmt-meta CISP --stream-mmap=3 --stream-poll --stream-loop --stream-to=camera.stat &
+    v4l2-ctl -d /dev/video5 --set-fmt-video=width=3840,height=2160,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera1.yuyv &
+    v4l2-ctl -d /dev/video4 --set-fmt-video=width=3840,height=2160,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera2.yuyv &
+    v4l2-ctl -d /dev/video7 --set-fmt-video-out=width=3840,height=2160,pixelformat=BA10,bytesperline=5120 --stream-out-mmap=1 --stream-poll --stream-from=camera.raw10
 
 ### 测试libcamera
     export LIBCAMERA_IPA_MODULE_PATH=/usr/lib/libcamera
@@ -85,22 +68,20 @@
 ### 测试rpicam-apps
     modetest -D fd4a0000.display -w 40:alpha:0
     rpicam-hello -t 0 
+    rpicam-hello -t 0 --framerate 60
     rpicam-hello -t 0 --viewfinder-mode 3840:2160:10:P
+    rpicam-hello -t 0 --viewfinder-mode 3840:2160:10:P --denoise off
     rpicam-still --mode 3840:2160:10:P --width 1920 --height 1080 -r -o image.jpg
     rpicam-still --mode 1920:1080:10:P --width 1920 --height 1080 -r -o image.jpg
 
 ### 测试gstreamer
 
 #### 单显示 (1080 YUY2)
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:UYVY8_1X16/1920x1080 field:none]'
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:UYVY8_1X16/1920x1080 field:none]'
     gst-launch-1.0 libcamerasrc camera-name=/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36 \
       ! video/x-raw,format=YUY2,width=1920,height=1080 \
       ! kmssink bus-id=fd4a0000.display fullscreen-overlay=1 async=false
 
 #### 单录制 (4K NV12 -> H.264)
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/3840x2160 field:none]'
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/3840x2160 field:none]'
     gst-launch-1.0 -e libcamerasrc camera-name=/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36 \
       ! video/x-raw,format=NV12,width=3840,height=2160 \
       ! omxh264enc target-bitrate=25000 max-bitrate=30000 control-rate=variable \
@@ -111,8 +92,6 @@
       ! filesink location=rec_4k.ts
 
     1080 录像：
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/1920x1080 field:none]'
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/1920x1080 field:none]'
     gst-launch-1.0 -e libcamerasrc camera-name=/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36 \
       ! video/x-raw,format=NV12,width=1920,height=1080 \
       ! omxh264enc target-bitrate=8000 max-bitrate=10000 control-rate=variable \
@@ -123,8 +102,6 @@
       ! filesink location=rec_1080.ts
 
 #### 显示 + 录制 (4K NV12 录像 + 1080 YUY2 预览)
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/3840x2160 field:none]'
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:UYVY8_1X16/1920x1080 field:none]'
     gst-launch-1.0 -e libcamerasrc name=cam camera-name=/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36 \
       ! video/x-raw,format=NV12,width=3840,height=2160 ! queue max-size-buffers=4 \
       ! omxh264enc target-bitrate=25000 max-bitrate=30000 control-rate=variable \
@@ -136,6 +113,21 @@
       cam.src_0 ! video/x-raw,format=YUY2,width=1920,height=1080 \
       ! queue max-size-buffers=2 leaky=downstream \
       ! kmssink bus-id=fd4a0000.display fullscreen-overlay=1 async=false
+
+#### H264流网传
+    板卡侧:
+    gst-launch-1.0 -e libcamerasrc camera-name=/base/axi/i2c@a0000000/i2c_switcher@74/i2c@1/camera@36 \
+        ! video/x-raw,format=NV12,width=3840,height=2160 \
+        ! omxh264enc target-bitrate=25000 max-bitrate=30000 control-rate=variable \
+            entropy-mode=1 gop-mode=basic gop-length=30 periodicity-idr=60 \
+            prefetch-buffer=true qp-mode=auto min-qp=16 max-qp=40 \
+        ! video/x-h264,profile=high,level=\(string\)5.1 \
+        ! h264parse config-interval=-1 \
+        ! mpegtsmux \
+        ! tcpserversink host=0.0.0.0 port=5001 sync=false async=false
+    PC侧:
+    ffplay -fflags nobuffer -flags low_delay -framedrop tcp://192.168.137.123:5001
+    ffplay -fflags nobuffer -flags low_delay -framedrop -vf "scale=1280:-1" tcp://192.168.137.123:5001
 
 ## 测试imx219,接在RPI接口
 
@@ -151,27 +143,6 @@
     v4l2-ctl -d /dev/video1 -C exposure,analogue_gain
     v4l2-ctl -d /dev/video1 --set-fmt-video=width=3280,height=2464,pixelformat=RG10,bytesperline=5120 --stream-mmap=3 --stream-skip=30 --stream-count=10 --stream-poll --stream-to=camera.raw10
 
-### isp-pipeline
-    media-ctl -d /dev/media0 --print-topology
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":0[fmt:SRGGB10_1X10/3280x2464 field:none]'
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:UYVY8_1X16/3280x2464 field:none]'
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:UYVY8_1X16/3280x2464 field:none]'
-    v4l2-ctl -d /dev/video2 -c low_latency_controls=2
-    v4l2-ctl -d /dev/video3 -c low_latency_controls=2
-    v4l2-ctl -d /dev/video4 -c low_latency_controls=2
-    v4l2-ctl -d /dev/video5 --set-fmt-meta CISP --stream-mmap=3 --stream-poll --stream-loop --stream-to=camera.stat &
-    v4l2-ctl -d /dev/video2 --set-fmt-video=width=3280,height=2464,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera1.yuyv &
-    v4l2-ctl -d /dev/video3 --set-fmt-video=width=3280,height=2464,pixelformat=YUYV --stream-mmap=3 --stream-poll --stream-to=camera2.yuyv &
-    v4l2-ctl -d /dev/video4 --set-fmt-video-out=width=3280,height=2464,pixelformat=RG10,bytesperline=5120 --stream-out-mmap=1 --stream-poll --stream-from=camera.raw10
-
-### 测试libcamera
-    export LIBCAMERA_IPA_MODULE_PATH=/usr/lib/libcamera
-    export LIBCAMERA_IPA_PROXY_PATH=/usr/libexec/libcamera
-    export LIBCAMERA_IPA_CONFIG_PATH=/usr/share/libcamera/ipa
-    export LIBCAMERA_LOG_LEVELS=*:INFO
-    cam -l
-    cam -c 1 -s width=3280,height=2464,pixelformat=YUYV,role=video,colorspace=rec709 --capture=10 --file
-
 ### 测试rpicam-apps
     modetest -D fd4a0000.display -w 40:alpha:0
     rpicam-hello -t 0 --vflip --viewfinder-width 1920 --viewfinder-height 1080
@@ -179,8 +150,6 @@
     rpicam-still --viewfinder-width 1920 --viewfinder-height 1080 --mode 1920:1080:10:P --width 1920 --height 1080 -r -o image.jpg
 
 ### 测试gstreamer
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":1[fmt:VYYUYY8_1X24/1920x1080 field:none]'
-    media-ctl -d /dev/media0 --set-v4l2 '"b0020000.cisp_lite":2[fmt:VYYUYY8_1X24/1920x1080 field:none]'
     gst-launch-1.0 libcamerasrc camera-name="/base/axi/i2c@a0000000/i2c_switcher@74/i2c@2/camera@10" \
       ! video/x-raw,format=NV12,width=1920,height=1080 \
       ! omxh264enc target-bitrate=8000 max-bitrate=10000 control-rate=variable \
@@ -189,5 +158,20 @@
       ! video/x-h264,profile=high,level=\(string\)4.1 \
       ! h264parse config-interval=-1 ! mpegtsmux ! filesink location=test.mp4
 
+## enable debug
+    echo 0xf > /sys/class/video4linux/video0/dev_debug
+    echo 0xf > /sys/class/video4linux/video1/dev_debug
+    echo 0xf > /sys/class/video4linux/video2/dev_debug
+    echo 0xf > /sys/class/video4linux/video3/dev_debug
+    echo 0xf > /sys/class/video4linux/video4/dev_debug
+    echo 0xf > /sys/class/video4linux/video5/dev_debug
+    echo 0xf > /sys/class/video4linux/v4l-subdev0/dev_debug
+    echo 0xf > /sys/class/video4linux/v4l-subdev1/dev_debug
+    echo 0xf > /sys/class/video4linux/v4l-subdev2/dev_debug
+    echo 0xf > /sys/class/video4linux/v4l-subdev3/dev_debug
+    echo 1 > /sys/module/videobuf2_v4l2/parameters/debug
+
+## 动态卸载dtbo+bitstream
+    rmdir /configfs/device-tree/overlays/full
 
 ## TODO

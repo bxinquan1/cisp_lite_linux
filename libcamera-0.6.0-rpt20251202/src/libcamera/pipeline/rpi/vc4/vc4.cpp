@@ -52,6 +52,15 @@ unsigned int vc4MbusFromV4L2(uint32_t fourcc)
 	}
 }
 
+unsigned int vc4MbusFromPixel(const PixelFormat &pixelFormat)
+{
+	const std::vector<V4L2PixelFormat> &v4l2s =
+		V4L2PixelFormat::fromPixelFormat(pixelFormat);
+	if (v4l2s.empty())
+		return 0;
+	return vc4MbusFromV4L2(v4l2s[0].fourcc());
+}
+
 } /* namespace */
 
 class Vc4CameraData final : public RPi::CameraData
@@ -656,6 +665,10 @@ CameraConfiguration::Status Vc4CameraData::platformValidate(RPi::RPiCameraConfig
 			RPi::PipelineHandlerBase::toV4L2DeviceFormat(unicam_[Unicam::Image].dev(), rawStream);
 	}
 
+	/* isp output must smaller than input, so first set input size to sensor's format*/
+	V4L2SubdeviceFormat inPadFmt = rpiConfig->sensorFormat_;
+	cisp_lite_->setFormat(0, &inPadFmt);
+
 	/*
 	 * For the two ISP outputs, one stream must be equal or smaller than the
 	 * other in all dimensions.
@@ -686,7 +699,69 @@ CameraConfiguration::Status Vc4CameraData::platformValidate(RPi::RPiCameraConfig
 		 */
 		outStreams[i].dev = isp_[i == 0 ? Isp::Output0 : Isp::Output1].dev();
 
+		/*
+		 * xilinx-vipp ENUM_FMT follows the remote pad mbus code and that
+		 * list is cached at open(). Set pad 2/3 first. The cached list
+		 * may still omit NV12 or YUYV, so fill the fourcc directly.
+		 * Pad 2 is the larger stream, pad 3 the other one.
+		 */
+		{
+			V4L2SubdeviceFormat subFmt;
+			subFmt.size = outStreams[i].cfg->size;
+			subFmt.colorSpace = outStreams[i].cfg->colorSpace;
+			subFmt.code = vc4MbusFromPixel(outStreams[i].cfg->pixelFormat);
+			if (!subFmt.code) {
+				LOG(RPI, Error) << "ISP output " << i
+						<< " has no mbus code for "
+						<< outStreams[i].cfg->pixelFormat;
+				return CameraConfiguration::Status::Invalid;
+			}
+
+			const unsigned int pad = i == 0 ? 2 : 3;
+			const V4L2SubdeviceFormat requested = subFmt;
+			int ret = cisp_lite_->setFormat(pad, &subFmt);
+			if (ret || subFmt.size != requested.size ||
+			    subFmt.code != requested.code) {
+				LOG(RPI, Error) << "cisp_lite pad " << pad
+						<< " set to " << subFmt
+						<< ", requested " << requested.size
+						<< "-" << utils::hex(requested.code, 4);
+				return CameraConfiguration::Status::Invalid;
+			}
+
+			/* One stream still programs both VIP writers. */
+			if (outStreams.size() == 1) {
+				V4L2SubdeviceFormat pad3 = requested;
+				ret = cisp_lite_->setFormat(3, &pad3);
+				if (ret || pad3.size != requested.size ||
+				    pad3.code != requested.code) {
+					LOG(RPI, Error) << "cisp_lite pad 3 set to "
+							<< pad3 << ", requested "
+							<< requested.size << "-"
+							<< utils::hex(requested.code, 4);
+					return CameraConfiguration::Status::Invalid;
+				}
+			}
+
+			LOG(RPI, Info) << "cisp_lite pad " << pad << " " << subFmt;
+		}
+
 		outStreams[i].format = RPi::PipelineHandlerBase::toV4L2DeviceFormat(outStreams[i].dev, outStreams[i].cfg);
+		if (!outStreams[i].format.fourcc.isValid()) {
+			const std::vector<V4L2PixelFormat> &v4l2s =
+				V4L2PixelFormat::fromPixelFormat(outStreams[i].cfg->pixelFormat);
+			for (const V4L2PixelFormat &pix : v4l2s) {
+				if (!vc4MbusFromV4L2(pix.fourcc()))
+					continue;
+				outStreams[i].format.fourcc = pix;
+				break;
+			}
+		}
+		if (!outStreams[i].format.fourcc.isValid()) {
+			LOG(RPI, Error) << "ISP output " << i
+					<< " not support " << outStreams[i].cfg->pixelFormat;
+			return CameraConfiguration::Status::Invalid;
+		}
 	}
 
 	return status;
@@ -750,12 +825,13 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 	V4L2DeviceFormat unicamFormat;
 
 	{
-		//XXX by bxq  configure capture's subdev formats
+		//XXX by bxq  configure subdev formats
 		V4L2SubdeviceFormat snsSubFmt = rpiConfig->sensorFormat_;
 		mipirx_->setFormat(0, &snsSubFmt);
 		mipirx_->setFormat(1, &snsSubFmt);
 		axis_subsetconv_->setFormat(0, &snsSubFmt);
 		axis_subsetconv_->setFormat(1, &snsSubFmt);
+		cisp_lite_->setFormat(0, &snsSubFmt); //long frame
 	}
 	/*
 	 * See which streams are requested, and route the user
@@ -813,7 +889,16 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 		subFmt.size = format.size;
 		subFmt.colorSpace = format.colorSpace;
 		subFmt.code = mbus;
-		cisp_lite_->setFormat(i == 0 ? 2 : 3, &subFmt);
+		const unsigned int pad = i == 0 ? 2 : 3;
+		const V4L2SubdeviceFormat requested = subFmt;
+		ret = cisp_lite_->setFormat(pad, &subFmt);
+		if (ret || subFmt.size != requested.size ||
+		    subFmt.code != requested.code) {
+			LOG(RPI, Error) << "cisp_lite pad " << pad
+					<< " set to " << subFmt
+					<< ", requested " << requested.size;
+			return -EINVAL;
+		}
 
 		LOG(RPI, Debug) << "Setting " << stream->name() << " to "
 				<< format;
@@ -876,6 +961,26 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 
 		V4L2DeviceFormat output1Format = format; //same with output0
 
+		/*
+		 * Output1 is started even for a single stream. Its DMA crop must
+		 * match pad 3, which validate may have left at the previous sink size.
+		 */
+		unsigned int out1Mbus = vc4MbusFromV4L2(output1Format.fourcc);
+		if (out1Mbus) {
+			V4L2SubdeviceFormat subFmt;
+			subFmt.size = output1Format.size;
+			subFmt.colorSpace = output1Format.colorSpace;
+			subFmt.code = out1Mbus;
+			const V4L2SubdeviceFormat requested = subFmt;
+			ret = cisp_lite_->setFormat(3, &subFmt);
+			if (ret || subFmt.size != requested.size ||
+			    subFmt.code != requested.code) {
+				LOG(RPI, Error) << "cisp_lite pad 3 set to " << subFmt
+						<< ", requested " << requested.size;
+				return -EINVAL;
+			}
+		}
+
 		LOG(RPI, Debug) << "Setting ISP Output1 (internal) to "
 				<< output1Format;
 
@@ -885,53 +990,6 @@ int Vc4CameraData::platformConfigure(const RPi::RPiCameraConfiguration *rpiConfi
 					<< ret;
 			return -EINVAL;
 		}
-	}
-
-	{
-		//XXX by bxq  configure isp's subdev formats
-		V4L2SubdeviceFormat snsSubFmt = rpiConfig->sensorFormat_;
-		V4L2SubdeviceFormat ispOutSubFmt0, ispOutSubFmt1;
-		V4L2DeviceFormat ispOutDevFmt0, ispOutDevFmt1;
-		isp_[Isp::Output0].dev()->getFormat(&ispOutDevFmt0);
-		isp_[Isp::Output1].dev()->getFormat(&ispOutDevFmt1);
-
-		//set ispOutSubFmt0
-		ispOutSubFmt0.size = ispOutDevFmt0.size;
-		ispOutSubFmt0.colorSpace = ispOutDevFmt0.colorSpace;
-		switch (ispOutDevFmt0.fourcc) {
-			case V4L2_PIX_FMT_RGB24:
-			case V4L2_PIX_FMT_BGR24:
-			case V4L2_PIX_FMT_YUYV:
-			case V4L2_PIX_FMT_UYVY:
-			case V4L2_PIX_FMT_NV12:
-			case V4L2_PIX_FMT_NV12M:
-				ispOutSubFmt0.code = vc4MbusFromV4L2(ispOutDevFmt0.fourcc);
-				break;
-			default:
-				LOG(RPI, Error) << "ISP Output0 not support " << ispOutDevFmt0;
-				return -EINVAL;
-		}
-
-		//set ispOutSubFmt1
-		ispOutSubFmt1.size = ispOutDevFmt1.size;
-		ispOutSubFmt1.colorSpace = ispOutDevFmt1.colorSpace;
-		switch (ispOutDevFmt1.fourcc) {
-			case V4L2_PIX_FMT_RGB24:
-			case V4L2_PIX_FMT_BGR24:
-			case V4L2_PIX_FMT_YUYV:
-			case V4L2_PIX_FMT_UYVY:
-			case V4L2_PIX_FMT_NV12:
-			case V4L2_PIX_FMT_NV12M:
-				ispOutSubFmt1.code = vc4MbusFromV4L2(ispOutDevFmt1.fourcc);
-				break;
-			default:
-				LOG(RPI, Error) << "ISP Output1 not support " << ispOutDevFmt1;
-				return -EINVAL;
-		}
-
-		cisp_lite_->setFormat(0, &snsSubFmt);
-		cisp_lite_->setFormat(2, &ispOutSubFmt0);
-		cisp_lite_->setFormat(3, &ispOutSubFmt1);
 	}
 
 	/* ISP statistics output format. */
@@ -1016,7 +1074,7 @@ void Vc4CameraData::triggerIsp(bool b_start)
 	isp_[Isp::Stats].dev()->setControls(&ctrls);
 }
 
-static bool cispNoiseModeUsesTdn(const ControlList *controls)
+static bool noiseModeUsesTdn(const ControlList *controls)
 {
 	/* auto (no mode) and every named mode except off keep the TDN links. */
 	if (!controls)
@@ -1168,7 +1226,7 @@ void Vc4CameraData::platformStart(const ControlList *controls)
 	setMediaLink("isp_pipe_video_dev input 1", 0,
 		     "b0020000.cisp_lite", 1, false);
 
-	const bool tdn = cispNoiseModeUsesTdn(controls);
+	const bool tdn = noiseModeUsesTdn(controls);
 	const int tdnIn = setMediaLink("isp_pipe_video_dev input 4", 0,
 				       "b0020000.cisp_lite", 4, tdn);
 	const int tdnOut = setMediaLink("b0020000.cisp_lite", 5,
