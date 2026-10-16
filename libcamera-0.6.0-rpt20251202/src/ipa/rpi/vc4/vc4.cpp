@@ -321,14 +321,18 @@ RPiController::StatisticsPtr IpaVc4::platformProcessStats(Span<uint8_t> mem)
 	statistics->yHist = RPiController::Histogram(g_hist, CISP_LITE_AE_HIST_BIN_NUM);
 
 	/* All region sums are based on a 16-bit normalised pipeline bit-depth. */
-	unsigned int scale = Statistics::NormalisationFactorPow2 - hw.pipelineWidth;
+#define TOP_RAW_PIX_W                12    /*sensor / DPC / BLC / HDR in*/
+#define TOP_HDR_PIX_W                16    /*after HDR merge, until DRC*/
+#define TOP_SDR_PIX_W                8     /*after DRC bit depth*/
+	unsigned int awbScale = Statistics::NormalisationFactorPow2 - TOP_HDR_PIX_W;
+	unsigned int agcScale = Statistics::NormalisationFactorPow2 - TOP_RAW_PIX_W;
 
 	statistics->awbRegions.init(hw.awbRegions);
 	for (i = 0; i < statistics->awbRegions.numRegions(); i++) {
 		//XXX 16x12 zone same with one awb_stat
-		statistics->awbRegions.set(i, { { stats->awb.sum[0] << scale,
-						  stats->awb.sum[1] << scale,
-						  stats->awb.sum[2] << scale },
+		statistics->awbRegions.set(i, { { stats->awb.sum[0] << awbScale,
+						  stats->awb.sum[1] << awbScale,
+						  stats->awb.sum[2] << awbScale },
 						(uint32_t)stats->awb.cnt[1],
 						0 /*notused*/ });
 	}
@@ -349,9 +353,9 @@ RPiController::StatisticsPtr IpaVc4::platformProcessStats(Span<uint8_t> mem)
 		const std::vector<double> &weights = agc->getWeights();
 		for (i = 0; i < statistics->agcRegions.numRegions(); i++) {
 			//XXX 15 zones same with one ae_stat
-			uint64_t rSum = (stats->ae.sum[0] << scale) * weights[i];
-			uint64_t gSum = (((stats->ae.sum[1] + stats->ae.sum[2]) / 2) << scale) * weights[i];
-			uint64_t bSum = (stats->ae.sum[3] << scale) * weights[i];
+			uint64_t rSum = (stats->ae.sum[0] << agcScale) * weights[i];
+			uint64_t gSum = (((stats->ae.sum[1] + stats->ae.sum[2]) / 2) << agcScale) * weights[i];
+			uint64_t bSum = (stats->ae.sum[3] << agcScale) * weights[i];
 			uint32_t counted = stats->ae.cnt[1] * weights[i];
 			uint32_t notcounted = 0 * weights[i]; //not used
 			statistics->agcRegions.set(i, { { rSum, gSum, bSum },
@@ -359,9 +363,9 @@ RPiController::StatisticsPtr IpaVc4::platformProcessStats(Span<uint8_t> mem)
 							notcounted });
 
 			/* Accumulate values for the full image Y sum. */
-			fullImage.rSum += stats->ae.sum[0] << scale;
-			fullImage.gSum += ((stats->ae.sum[1] + stats->ae.sum[2]) / 2) << scale;
-			fullImage.bSum += stats->ae.sum[3] << scale;
+			fullImage.rSum += stats->ae.sum[0] << agcScale;
+			fullImage.gSum += ((stats->ae.sum[1] + stats->ae.sum[2]) / 2) << agcScale;
+			fullImage.bSum += stats->ae.sum[3] << agcScale;
 			countedSum += stats->ae.cnt[1];
 			notCountedSum += 0;
 		}

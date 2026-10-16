@@ -40,7 +40,7 @@ const std::map<std::string, Controller::HardwareConfig> &hardwareConfigMap()
 				.focusRegions = { 1, 1 },
 				.numHistogramBins = 256,
 				.numGammaPoints = 33,
-				.pipelineWidth = 12,
+				// .pipelineWidth = 12,
 				.statsInline = false,
 				.minPixelProcessingTime = 0s,
 				.dataBufferStrided = true,
@@ -56,7 +56,7 @@ const std::map<std::string, Controller::HardwareConfig> &hardwareConfigMap()
 				.focusRegions = { 8, 8 },
 				.numHistogramBins = 1024,
 				.numGammaPoints = 64,
-				.pipelineWidth = 16,
+				// .pipelineWidth = 16,
 				.statsInline = true,
 
 				/*

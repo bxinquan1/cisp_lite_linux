@@ -81,7 +81,7 @@ public:
 		libcamera::Size focusRegions;
 		unsigned int numHistogramBins;
 		unsigned int numGammaPoints;
-		unsigned int pipelineWidth;
+		// unsigned int pipelineWidth;
 		bool statsInline;
 		libcamera::utils::Duration minPixelProcessingTime;
 		bool dataBufferStrided;
