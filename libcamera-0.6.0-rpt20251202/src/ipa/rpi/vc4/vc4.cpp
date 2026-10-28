@@ -101,11 +101,8 @@ private:
 	AwbStatus lastAwbStatus_;
 
 	/*
-	 * Unset means rpicam "auto": bnr off, ynr off, cnr off, tdn on.
-	 * NoiseReductionModeOff:                   all off
-	 * NoiseReductionModeMinimal (cdn_off):     bnr on, ynr off, cnr off, tdn on
-	 * NoiseReductionModeFast (cdn_fast):       bnr on, ynr on,  cnr 2,   tdn on
-	 * NoiseReductionModeHighQuality (cdn_hq):  bnr on, ynr on,  cnr 4,   tdn on
+	 * NoiseReductionModeOff: all off.
+	 * Every other mode, including unset: bnr on, ynr on, cnr 4, tdn on.
 	 * TDN links cannot change while streaming, so tdnActive_ follows the
 	 * mode passed to start() for the whole session.
 	 */
@@ -137,6 +134,7 @@ int32_t IpaVc4::platformStart(const ControlList &controls,
 	 * reference DMA pushes data the IP will not take.
 	 */
 	nrMode_ = controls.get(controls::draft::NoiseReductionMode);
+	/* Every mode except off, including unset. */
 	tdnActive_ = !nrMode_ || *nrMode_ != controls::draft::NoiseReductionModeOff;
 	tdnReset_ = true;
 	if (!ispCtrls_.empty()) {
@@ -638,16 +636,11 @@ void IpaVc4::applyDenoise([[maybe_unused]] const struct DenoiseStatus *denoiseSt
 {
 	/* HDR and DRC stay at the driver default, which is disabled. */
 	const int32_t mode = nrMode_.value_or(-1);
-	const bool bnrOn = mode == controls::draft::NoiseReductionModeMinimal ||
-			   mode == controls::draft::NoiseReductionModeFast ||
-			   mode == controls::draft::NoiseReductionModeHighQuality ||
-			   mode == controls::draft::NoiseReductionModeZSL;
-	const bool ynrOn = mode == controls::draft::NoiseReductionModeFast ||
-			   mode == controls::draft::NoiseReductionModeHighQuality ||
-			   mode == controls::draft::NoiseReductionModeZSL;
-	const uint8_t cnrLevel = (mode == controls::draft::NoiseReductionModeHighQuality ||
-				  mode == controls::draft::NoiseReductionModeZSL) ? 4 :
-				 mode == controls::draft::NoiseReductionModeFast ? 2 : 0;
+	/* off: all off. Every other mode, including unset: bnr, ynr, cnr 4. */
+	const bool denoiseOn = mode != controls::draft::NoiseReductionModeOff;
+	const bool bnrOn = denoiseOn;
+	const bool ynrOn = denoiseOn;
+	const uint8_t cnrLevel = denoiseOn ? 4 : 0;
 	/* Same σ as Vitis isp_pipe.c bnr_sigma_* / ynr_sigma_*. */
 	constexpr float sigmaS = 3.0f;
 	constexpr float sigmaR = 8.0f;

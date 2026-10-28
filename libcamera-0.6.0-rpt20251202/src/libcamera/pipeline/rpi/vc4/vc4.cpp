@@ -1067,7 +1067,7 @@ void Vc4CameraData::triggerIsp(bool b_start)
 
 static bool noiseModeUsesTdn(const ControlList *controls)
 {
-	/* auto (no mode) and every named mode except off keep the TDN links. */
+	/* Every mode except off, including unset. */
 	if (!controls)
 		return true;
 

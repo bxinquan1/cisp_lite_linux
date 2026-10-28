@@ -6969,6 +6969,23 @@ index 6a2aac45b..9d34c97bd 100644
  	{
  		.dts_name = "rgb888",
  		.id = XILINX_FRMBUF_FMT_BGR8,
+diff --git a/linux-xlnx-xilinx-v2022.1/drivers/gpu/drm/xlnx/zynqmp_dp.c b/linux-xlnx-xilinx-v2022.1/drivers/gpu/drm/xlnx/zynqmp_dp.c
+index fde3f1bf9..18b3413a6 100644
+--- a/linux-xlnx-xilinx-v2022.1/drivers/gpu/drm/xlnx/zynqmp_dp.c
++++ b/linux-xlnx-xilinx-v2022.1/drivers/gpu/drm/xlnx/zynqmp_dp.c
+@@ -1917,6 +1917,12 @@ int zynqmp_dp_probe(struct platform_device *pdev)
+ 		return dev_err_probe(dp->dev, PTR_ERR(dp->reset),
+ 			"failed to get reset: %ld\n", PTR_ERR(dp->reset));
+ 
++	/* Match the reset sequence used by the working Ubuntu kernel. */
++	dev_info(dp->dev, "DPFIX1: asserting display reset before initialization\n");
++	ret = zynqmp_dp_reset(dp, true);
++	if (ret < 0)
++		return ret;
++
+ 	ret = zynqmp_dp_reset(dp, false);
+ 	if (ret < 0)
+ 		return ret;
 diff --git a/linux-xlnx-xilinx-v2022.1/drivers/media/i2c/imx219.c b/linux-xlnx-xilinx-v2022.1/drivers/media/i2c/imx219.c
 index e10af3f74..cb92e654d 100644
 --- a/linux-xlnx-xilinx-v2022.1/drivers/media/i2c/imx219.c

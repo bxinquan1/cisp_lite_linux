@@ -242,6 +242,13 @@ cisp_lite_linux-master/
 | 调试 | 串口（115200） |
 
 ***kv260v1开发板没有给AR1335的vcm对焦IC供电，需要飞线TP23到TP32上，否则图像会不对焦模糊***
+***如果没飞线，需要把dts中ar1335的lens-focus注释掉***
+```text
+bsp/fpga/cisp_lite_kv260_pl.dtsi
+@@ -128,7 +128,7 @@
+-							lens-focus = <&dw9790a>;
++							// lens-focus = <&dw9790a>;
+```
 
 ### 烧写与运行
 
