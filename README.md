@@ -28,7 +28,7 @@
 
 ## 项目简介
 
-**[CISP-Lite](https://gitee.com/bxinquan/cisp_lite_fpga)** 是一套基于 **C++/HLS** 实现的轻量级图像信号处理器（ISP），面向 Xilinx 系 FPGA，支持运行时动态配置分辨率、Bayer 格式与各处理模块参数。已在 **Kria KV260（xck26，类 ZynqMP 5EV）** 上验证 **4K@30FPS** 实时通路。
+**[CISP-Lite](https://github.com/bxinquan1/cisp_lite_fpga)** 是一套基于 **C++/HLS** 实现的轻量级图像信号处理器（ISP），面向 Xilinx 系 FPGA，支持运行时动态配置分辨率、Bayer 格式与各处理模块参数。已在 **Kria KV260（xck26，类 ZynqMP 5EV）** 上验证 **4K@30FPS** 实时通路。
 
 **CISP-Lite-Linux（本仓库）** 是面向该 ISP 的 **Linux 相机软件栈**，覆盖驱动、中间件到应用：
 
